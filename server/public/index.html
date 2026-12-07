@@ -52,7 +52,7 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
@@ -70,7 +70,7 @@ function connect(){
   if(m.type==="welcome")myId=m.playerId;
   if(m.type==="joined"){
    roomPlayers.clear();(m.players||[]).forEach(p=>roomPlayers.set(p.id,p));
-   currentRoom=m.room||room;roomInput.value=currentRoom;coins.clear();(m.coins||[]).forEach(c=>coins.set(c.id,c));wallet=Number(m.wallet)||0;updateWallet();
+   currentRoom=m.room||room;roomInput.value=currentRoom;coins.clear();(m.coins||[]).forEach(c=>coins.set(c.id,c));wallet=Number(m.wallet)||0;characters=m.characters||[];displaySlots=m.displaySlots||[null,null,null];updateWallet();
    me.x=400;me.y=300;status.textContent="Conectado · "+(currentRoom==="home"?"mi parcela":"sala "+currentRoom);
    say(m.room==="home"?"Entraste a tu parcela personal.":"Entraste a la sala "+m.room);updateCount();
   }
@@ -79,6 +79,7 @@ function connect(){
   if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
+  if(m.type==="home_state"){characters=m.characters||characters;displaySlots=m.displaySlots||[null,null,null];say("Tu parcela se actualizó.");}
   if(m.type==="chat")say(m.name+": "+m.text);
   if(m.type==="error")say("Aviso del servidor: "+m.code);
  };
@@ -101,6 +102,7 @@ document.querySelectorAll("[data-dir]").forEach(button=>{
  button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("lostpointercapture",release);
 });
 function drawHome(){
+
  ctx.clearRect(0,0,800,600);ctx.fillStyle="#7dc9d0";ctx.fillRect(0,0,800,600);
  ctx.fillStyle="#8bd17d";ctx.fillRect(35,35,730,530);ctx.fillStyle="#e8d39a";ctx.fillRect(65,65,670,470);
  ctx.fillStyle="#c98b58";ctx.fillRect(270,170,260,220);ctx.fillStyle="#8b4d3b";ctx.beginPath();ctx.moveTo(245,180);ctx.lineTo(400,75);ctx.lineTo(555,180);ctx.closePath();ctx.fill();
@@ -113,11 +115,32 @@ function drawHome(){
   ctx.fillStyle="#d8bd83";ctx.fillRect(x-48,465,96,35);
   ctx.fillStyle="#f3dfaa";ctx.fillRect(x-54,458,108,12);
   ctx.fillStyle="#75502e";ctx.font="bold 13px system-ui";ctx.fillText("ESPACIO "+(index+1),x,530);
-  ctx.fillStyle="#9a8158";ctx.beginPath();ctx.arc(x,440,17,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fff4d0";ctx.font="11px system-ui";ctx.fillText("VACÍO",x,444);
+  const characterId=displaySlots[index];
+  const character=characters.find(item=>item.id===characterId);
+  if(character){
+   ctx.fillStyle="#f7c94c";ctx.beginPath();ctx.arc(x,438,22,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-7,434,5,0,Math.PI*2);ctx.arc(x+7,434,5,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#20364a";ctx.beginPath();ctx.arc(x-7,434,2,0,Math.PI*2);ctx.arc(x+7,434,2,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#5b3b25";ctx.font="bold 12px system-ui";ctx.fillText(character.name,x,475);
+  }else{
+   ctx.fillStyle="#9a8158";ctx.beginPath();ctx.arc(x,440,17,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#fff4d0";ctx.font="11px system-ui";ctx.fillText("VACÍO",x,444);
+  }
  });
- ctx.fillStyle="#426b38";ctx.font="13px system-ui";ctx.fillText("Pronto podrás colocar aquí tus personajes",400,565);
+ ctx.fillStyle="#426b38";ctx.font="13px system-ui";ctx.fillText("Toca un pedestal para colocar o retirar a Lumi",400,565);
 }
+canvas.addEventListener("pointerdown",event=>{
+ if(currentRoom!=="home"||!ws||ws.readyState!==WebSocket.OPEN)return;
+ const rect=canvas.getBoundingClientRect();
+ const x=(event.clientX-rect.left)*canvas.width/rect.width;
+ const y=(event.clientY-rect.top)*canvas.height/rect.height;
+ const pedestals=[190,400,610];
+ const slot=pedestals.findIndex(px=>Math.hypot(x-px,y-480)<65);
+ if(slot<0)return;
+ if(displaySlots[slot])send({type:"remove_character",slot});
+ else if(characters.length)send({type:"place_character",slot,characterId:characters[0].id});
+ else say("No tienes personajes disponibles.");
+});
 function drawIsland(){
  ctx.clearRect(0,0,800,600);
  ctx.fillStyle="#63c9c2";ctx.fillRect(0,0,800,600);
