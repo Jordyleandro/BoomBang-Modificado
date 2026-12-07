@@ -24,6 +24,12 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 #panel button{min-height:48px;padding:10px 12px;border:1px solid #78cfff;border-radius:10px;background:#075887;color:white;text-align:left;font-size:15px}
 #tools.light #panel{background:#eff9ff;color:#00385b;border-color:#168ac2}
 #tools.light #panel button{background:#d5efff;color:#00385b;border-color:#168ac2}
+#tools.compact #toggle{width:44px;height:44px;border-radius:13px;font-size:14px}
+#tools.compact #panel{width:min(235px,78vw);padding:9px}
+#tools.compact #panel button{min-height:40px;padding:8px 10px;font-size:13px}
+#tools.large #toggle{width:60px;height:60px;border-radius:18px;font-size:18px}
+#tools.large #panel{width:min(300px,88vw);padding:14px}
+#tools.large #panel button{min-height:54px;padding:12px 14px;font-size:16px}
 </style>
 </head>
 <body>
@@ -44,15 +50,21 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <button id="reload">↻ Recargar BoomBang</button>
 <button id="language">🌐 Cambiar idioma</button>
 <button id="theme">◐ Cambiar tema</button>
+<button id="size">↕ Tamaño del menú: normal</button>
 <button id="position">↖ Restablecer posición</button>
 <button id="hide">Ocultar botón flotante</button>
 </div>
 </div>
 <script>
 (function(){
-const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel');
+const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel'), sizeButton=$('size');
 const langKey='bb.appLang'; let moved=false,start=null;
-try{tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(8,Math.min(innerWidth-60,p.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,p.top))+'px';tools.style.right='auto'}}catch(e){}
+const sizes=['normal','compact','large'];let sizeIndex=0;
+try{
+tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');
+const savedSize=localStorage.getItem('bb.toolsSize');sizeIndex=Math.max(0,sizes.indexOf(savedSize));if(sizeIndex>0)tools.classList.add(sizes[sizeIndex]);sizeButton.textContent='↕ Tamaño del menú: '+(sizeIndex===1?'pequeño':sizeIndex===2?'grande':'normal');
+const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(8,Math.min(innerWidth-60,p.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,p.top))+'px';tools.style.right='auto'}
+}catch(e){}
 function launch(lang){lang=lang==='en'?'en':'es';try{localStorage.setItem(langKey,lang)}catch(e){};document.documentElement.lang=lang;choose.style.display='none';offline.style.display='none';load.style.display='block';splash.style.display='flex';iframe.style.display='none';iframe.onload=()=>{splash.style.display='none';iframe.style.display='block'};iframe.src='https://static.boombang.tv/betahtml5/index.html?app=1&lang='+lang}
 function startApp(){let saved=null;try{saved=localStorage.getItem(langKey)}catch(e){};if(saved==='es'||saved==='en')launch(saved);else{load.style.display='none';choose.style.display='block'}}
 function check(){if(!navigator.onLine){choose.style.display='none';load.style.display='none';offline.style.display='block';return}fetch('https://static.boombang.tv/resources/favicon/favicon-32x32.png?cb='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(startApp).catch(()=>{choose.style.display='none';load.style.display='none';offline.style.display='block'})}
@@ -66,6 +78,7 @@ window.addEventListener('resize',()=>{if(tools.style.left){const r=tools.getBoun
 $('reload').onclick=()=>{if(iframe.src)iframe.src=iframe.src;panel.classList.remove('open')};
 $('language').onclick=()=>{let l='es';try{l=localStorage.getItem(langKey)||'es'}catch(e){};launch(l==='es'?'en':'es');panel.classList.remove('open')};
 $('theme').onclick=()=>{tools.classList.toggle('light');try{localStorage.setItem('bb.toolsTheme',tools.classList.contains('light')?'light':'dark')}catch(e){}};
+sizeButton.onclick=()=>{tools.classList.remove('normal','compact','large');sizeIndex=(sizeIndex+1)%sizes.length;if(sizes[sizeIndex]!=='normal')tools.classList.add(sizes[sizeIndex]);sizeButton.textContent='↕ Tamaño del menú: '+(sizeIndex===1?'pequeño':sizeIndex===2?'grande':'normal');try{localStorage.setItem('bb.toolsSize',sizes[sizeIndex])}catch(e){}};
 $('position').onclick=()=>{tools.style.left='';tools.style.top='';tools.style.right='12px';try{localStorage.removeItem('bb.toolsPosition')}catch(e){};panel.classList.remove('open')};
 $('hide').onclick=()=>{tools.style.display='none';const b=document.createElement('button');b.textContent='BB';b.style.cssText='position:fixed;z-index:11;right:12px;top:12px;width:44px;height:44px;border-radius:14px;background:#075887;color:white;border:2px solid white';b.onclick=()=>{tools.style.display='block';b.remove()};document.body.appendChild(b)};
 check();
