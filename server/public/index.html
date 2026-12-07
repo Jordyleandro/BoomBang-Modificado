@@ -34,6 +34,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <div class="layout">
  <section class="card">
   <canvas id="stage" width="800" height="600" aria-label="Escenario de juego"></canvas>
+  <div id="actions"><button id="punch" type="button">👊 Golpear</button><button id="coconut" type="button">🥥 Tirar coco</button></div>
   <div id="controls">
    <span class="empty"></span><button data-dir="up">▲</button><span class="empty"></span>
    <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
@@ -152,37 +153,45 @@ canvas.addEventListener("pointerdown",event=>{
  else if(characters.length)send({type:"place_character",slot,characterId:characters[0].id});
  else say("No tienes personajes disponibles.");
 });
-function drawIsland(){
- ctx.clearRect(0,0,800,600);
- ctx.fillStyle="#63c9c2";ctx.fillRect(0,0,800,600);
- ctx.fillStyle="#e7d59b";ctx.beginPath();ctx.ellipse(400,315,350,235,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#76c879";ctx.beginPath();ctx.ellipse(400,300,290,180,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#4cae70";ctx.beginPath();ctx.ellipse(400,300,190,110,0,0,Math.PI*2);ctx.fill();
- for(let i=0;i<12;i++){const x=130+(i*137)%540,y=135+(i*83)%320;ctx.fillStyle="#8c5b38";ctx.fillRect(x-5,y,10,25);ctx.fillStyle="#16865f";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#39aa71";ctx.beginPath();ctx.arc(x-8,y-7,10,0,Math.PI*2);ctx.fill()}
- ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,48);
+function project(x,y){return {x:400+(x-400)*.72+(y-300)*.42,y:300+(y-300)*.34-(x-400)*.20};}
+function drawPalm(x,y,scale=1){
+ const p=project(x,y);ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale,scale);
+ ctx.fillStyle="#8b5936";ctx.fillRect(-5,-4,10,28);
+ ctx.fillStyle="#087b55";for(let i=0;i<7;i++){ctx.save();ctx.rotate(i*Math.PI/3.5);ctx.beginPath();ctx.ellipse(0,-10,8,25,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ ctx.fillStyle="#25a56c";ctx.beginPath();ctx.arc(0,-12,9,0,Math.PI*2);ctx.fill();ctx.restore();
 }
-function drawCoin(c){ctx.save();ctx.translate(c.x,c.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}
+function drawIsland(){
+ ctx.clearRect(0,0,800,600);ctx.fillStyle="#56c5c7";ctx.fillRect(0,0,800,600);
+ const diamond=(cx,cy,rx,ry,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(cx,cy-ry);ctx.lineTo(cx+rx,cy);ctx.lineTo(cx,cy+ry);ctx.lineTo(cx-rx,cy);ctx.closePath();ctx.fill()};
+ diamond(400,318,340,225,"#d9bd83");diamond(400,300,310,200,"#72c879");
+ diamond(400,300,235,145,"#5fbd75");diamond(400,300,112,68,"#4cae70");
+ ctx.strokeStyle="#d8c18b";ctx.lineWidth=34;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(400,300);ctx.lineTo(400,115);ctx.moveTo(400,300);ctx.lineTo(170,300);ctx.moveTo(400,300);ctx.lineTo(630,300);ctx.moveTo(400,300);ctx.lineTo(400,485);ctx.stroke();
+ ctx.fillStyle="#a86e49";ctx.fillRect(360,265,80,65);ctx.fillStyle="#e9d59a";ctx.fillRect(370,275,60,45);
+ [[135,210],[245,115],[555,120],[665,215],[665,390],[540,490],[255,490],[125,390],[400,95]].forEach(([x,y],i)=>drawPalm(x,y,i%3===0?1.05:.85));
+ ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,35);
+}
+function drawCoin(c){const p=project(c.x,c.y);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}
 function drawPlayer(p,isMe){
- ctx.save();ctx.translate(p.x,p.y);
+ const q=project(p.x,p.y);ctx.save();ctx.translate(q.x,q.y);
  ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,17,17,7,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-3,4,0,Math.PI*2);ctx.arc(5,-3,4,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-3,2,0,Math.PI*2);ctx.arc(5,-3,2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.ellipse(0,0,15,19,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-4,4,0,Math.PI*2);ctx.arc(5,-4,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-4,2,0,Math.PI*2);ctx.arc(5,-4,2,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-25);
  ctx.restore();
 }
 function drawActions(time){
  projectiles=projectiles.filter(p=>time-p.started<520);
  for(const p of projectiles){
-  const t=Math.min(1,(time-p.started)/450),x=p.x+(p.endX-p.x)*t,y=p.y+(p.endY-p.y)*t;
-  ctx.font="24px system-ui";ctx.textAlign="center";ctx.fillText("🥥",x,y);
+  const t=Math.min(1,(time-p.started)/450),x=p.x+(p.endX-p.x)*t,y=p.y+(p.endY-p.y)*t,q=project(x,y);
+  ctx.font="24px system-ui";ctx.textAlign="center";ctx.fillText("🥥",q.x,q.y);
  }
  effects=effects.filter(e=>time-e.started<420);
  for(const e of effects){
   const age=time-e.started,alpha=1-age/420;
-  ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=e.kind==="punch"?"#fff3a0":"#ffffff";ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(e.x,e.y-5,18+age*.055,0,Math.PI*2);ctx.stroke();
-  ctx.font="bold 24px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="punch"?"✦":"💫",e.x+24,e.y-24-age*.025);ctx.restore();
+  const q=project(e.x,e.y);ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=e.kind==="punch"?"#fff3a0":"#ffffff";ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(q.x,q.y-5,18+age*.055,0,Math.PI*2);ctx.stroke();
+  ctx.font="bold 24px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="punch"?"✦":"💫",q.x+24,q.y-24-age*.025);ctx.restore();
  }
 }
 function frame(time){
