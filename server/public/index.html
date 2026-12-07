@@ -94,7 +94,7 @@ function connect(){
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
   if(m.type==="coconut_thrown")projectiles.push({...m.projectile,started:performance.now()});
   if(m.type==="punch_action")effects.push({x:m.x,y:m.y,kind:"punch",started:performance.now()});
-  if(m.type==="player_hit"){me.x=m.x;me.y=m.y;effects.push({x:m.x,y:m.y,kind:m.effect||"bump",started:performance.now()});say(m.effect==="coconut"?"¡Te llegó un coco!":"¡Recibiste un empujón!");}
+  if(m.type==="player_hit"){if(m.playerId===myId){me.x=m.x;me.y=m.y;say(m.effect==="coconut"?"¡Te llegó un coco!":"¡Recibiste un empujón!");}else{const target=roomPlayers.get(m.playerId);if(target){target.x=m.x;target.y=m.y;target.movingUntil=performance.now()+180;}}effects.push({x:m.x,y:m.y,kind:m.effect||"bump",started:performance.now()});}
   if(m.type==="home_state"){characters=m.characters||characters;displaySlots=m.displaySlots||[null,null,null];renderInventory();say("Tu parcela se actualizó.");}
   if(m.type==="purchase_result"){
    wallet=Number(m.wallet)||0;updateWallet();
