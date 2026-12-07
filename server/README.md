@@ -50,3 +50,16 @@ La APK actual todavía carga el cliente web externo. No se cambia ese destino ha
 - Accesorios de avatar: gorra, corona y gafas, además de la opción sin accesorio; el servidor valida la selección y la comparte con toda la sala.
 - Control básico de velocidad de movimiento validado en el servidor para rechazar desplazamientos imposibles y mantener el juego más justo.
 - Acompañantes coleccionables: puedes elegir un personaje de tu inventario para que siga a tu avatar por las salas públicas; la selección y su aspecto se sincronizan con los demás jugadores.
+
+
+## Preparar la APK Android de Isla BB
+
+La APK de esta rama ya está preparada para abrir el cliente independiente desde una dirección HTTPS configurable; no cambia la APK estable de la rama principal.
+
+1. En Render, crea un servicio nuevo usando **Blueprint** y conecta este repositorio con la rama `opcion-c-servidor-propio`. Render leerá `render.yaml` y creará el servidor Node.js.
+2. Espera a que el servicio quede publicado y comprueba que la ruta `/health` responda con `{"ok":true,...}`.
+3. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y crea la variable de repositorio `GAME_SERVER_URL` con la dirección HTTPS pública de Render (sin añadir `/ws` ni `/health`).
+4. En **Actions → APK Isla BB - Opcion C**, ejecuta **Run workflow** en la rama `opcion-c-servidor-propio`.
+5. Cuando termine en verde, abre esa ejecución, entra en **Artifacts** y descarga `Isla-BB-Opcion-C-debug`. Dentro del ZIP estará `app-debug.apk`.
+
+La compilación se detiene deliberadamente si falta `GAME_SERVER_URL` o no usa HTTPS, para no generar una APK que parezca lista pero no pueda conectarse al servidor. El servidor gratuito puede entrar en reposo y tardar unos segundos en despertar. La prueba multijugador real requiere dos dispositivos conectados al mismo servidor.
