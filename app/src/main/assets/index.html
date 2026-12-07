@@ -133,7 +133,17 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 (function(){
 const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel'), sizeButton=$('size');
 const langKey='bb.appLang'; let moved=false,start=null;
-const music=$('musicPlayer'), audio=$('audioPlayer'), files=$('audioFiles');\nlet gameFrameLoaded=false;\nfunction runDiagnostics(){\n $('diagInternet').textContent='Internet: '+(navigator.onLine?'disponible':'sin conexión');\n $('diagBrowser').textContent='Motor Android: '+navigator.userAgent;\n $('diagClient').textContent='Cliente del juego: '+(gameFrameLoaded?'el marco del juego respondió al evento de carga':'esperando que el juego termine de cargar');\n const probe=new Image();probe.onload=()=>{$('diagServer').textContent='Recursos de BoomBang: accesibles';$('diagServer').className='diag-good'};probe.onerror=()=>{$('diagServer').textContent='Recursos de BoomBang: no se pudieron comprobar';$('diagServer').className='diag-warn'};probe.src='https://static.boombang.tv/resources/favicon/favicon-32x32.png?diag='+Date.now();\n}\n$('diagnosticsOpen').onclick=()=>{$('diagnostics').classList.add('open');panel.classList.remove('open');runDiagnostics()};\n$('diagClose').onclick=()=>$('diagnostics').classList.remove('open');\n$('diagRetry').onclick=runDiagnostics;
+const music=$('musicPlayer'), audio=$('audioPlayer'), files=$('audioFiles');
+let gameFrameLoaded=false;
+function runDiagnostics(){
+ $('diagInternet').textContent='Internet: '+(navigator.onLine?'disponible':'sin conexión');
+ $('diagBrowser').textContent='Motor Android: '+navigator.userAgent;
+ $('diagClient').textContent='Cliente del juego: '+(gameFrameLoaded?'el marco del juego respondió al evento de carga':'esperando que el juego termine de cargar');
+ const probe=new Image();probe.onload=()=>{$('diagServer').textContent='Recursos de BoomBang: accesibles';$('diagServer').className='diag-good'};probe.onerror=()=>{$('diagServer').textContent='Recursos de BoomBang: no se pudieron comprobar';$('diagServer').className='diag-warn'};probe.src='https://static.boombang.tv/resources/favicon/favicon-32x32.png?diag='+Date.now();
+}
+$('diagnosticsOpen').onclick=()=>{$('diagnostics').classList.add('open');panel.classList.remove('open');runDiagnostics()};
+$('diagClose').onclick=()=>$('diagnostics').classList.remove('open');
+$('diagRetry').onclick=runDiagnostics;
 let tracks=[],trackIndex=-1,trackUrls=[];
 function showMusicTab(tab){
  $('radioTab').hidden=tab!=='radio';$('localTab').hidden=tab!=='local';
