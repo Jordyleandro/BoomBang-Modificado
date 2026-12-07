@@ -7,6 +7,12 @@ const { WebSocketServer, WebSocket } = require("ws");
 const PORT = Number(process.env.PORT || 8080);
 const PUBLIC_DIR = path.join(__dirname, "public");
 const rooms = new Map();
+const roomCoins = new Map();
+const coinTimers = new Map();
+const COIN_SPAWNS = [
+  [210, 210], [400, 170], [590, 220], [250, 330],
+  [530, 350], [350, 440], [620, 430]
+];
 
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
@@ -39,6 +45,12 @@ function countPlayers() {
   for (const room of rooms.values()) total += room.size;
   return total;
 }
+function ensureCoins(roomName) {
+  if (!roomCoins.has(roomName)) {
+    roomCoins.set(roomName, COIN_SPAWNS.map(([x, y], index) => ({ id: "coin-" + index, x, y })));
+  }
+  return roomCoins.get(roomName);
+}
 function publicPlayer(socket) {
   return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color };
 }
@@ -56,7 +68,16 @@ function removeFromRoom(socket) {
   const room = rooms.get(roomName);
   room.delete(socket);
   broadcast(roomName, { type: "player_left", playerId: socket.playerId });
-  if (room.size === 0) rooms.delete(roomName);
+  if (room.size === 0) {
+    rooms.delete(roomName);
+    roomCoins.delete(roomName);
+    for (const [key, timer] of coinTimers) {
+      if (key.startsWith(roomName + ":")) {
+        clearTimeout(timer);
+        coinTimers.delete(key);
+      }
+    }
+  }
   socket.roomName = null;
 }
 
@@ -65,6 +86,7 @@ wss.on("connection", (socket) => {
   socket.playerName = "Visitante-" + socket.playerId.slice(0, 4);
   socket.x = 400;
   socket.y = 300;
+  socket.coins = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   send(socket, { type: "welcome", playerId: socket.playerId });
 
@@ -82,7 +104,7 @@ wss.on("connection", (socket) => {
       const room = rooms.get(roomName);
       const existing = Array.from(room, publicPlayer);
       room.add(socket);
-      send(socket, { type: "joined", room: roomName, players: existing });
+      send(socket, { type: "joined", room: roomName, players: existing, coins: ensureCoins(roomName), wallet: socket.coins });
       broadcast(roomName, { type: "player_joined", player: publicPlayer(socket) }, socket);
       return;
     }
@@ -93,6 +115,29 @@ wss.on("connection", (socket) => {
       socket.x = Math.max(24, Math.min(776, x));
       socket.y = Math.max(24, Math.min(576, y));
       broadcast(socket.roomName, { type: "player_moved", player: publicPlayer(socket) }, socket);
+      return;
+    }
+    if (message.type === "collect_coin") {
+      if (!socket.roomName) return;
+      const coins = ensureCoins(socket.roomName);
+      const coin = coins.find(item => item.id === message.coinId);
+      if (!coin || Math.hypot(socket.x - coin.x, socket.y - coin.y) > 48) return;
+      const remaining = coins.filter(item => item.id !== coin.id);
+      roomCoins.set(socket.roomName, remaining);
+      socket.coins += 1;
+      broadcast(socket.roomName, { type: "coin_taken", coinId: coin.id, playerId: socket.playerId, wallet: socket.coins });
+      const roomName = socket.roomName;
+      const timerKey = roomName + ":" + coin.id;
+      const timer = setTimeout(() => {
+        if (!rooms.has(roomName)) return;
+        const respawned = roomCoins.get(roomName) || [];
+        const [x, y] = COIN_SPAWNS[Number(coin.id.split("-")[1])] || [400, 300];
+        respawned.push({ id: coin.id, x, y });
+        roomCoins.set(roomName, respawned);
+        broadcast(roomName, { type: "coin_spawn", coin: { id: coin.id, x, y } });
+        coinTimers.delete(timerKey);
+      }, 8000);
+      coinTimers.set(timerKey, timer);
       return;
     }
     if (message.type === "say") {
