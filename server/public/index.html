@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#123d63">
+<title>Isla BB — Mundo propio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102b45;color:#fff;font-family:system-ui,sans-serif;min-height:100vh}
+header{padding:12px 16px;background:#08243b;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:19px;margin:0}.status{font-size:12px;color:#a8e8ff}
+main{max-width:980px;margin:auto;padding:12px}
+.card{background:#173e5c;border:1px solid #397393;border-radius:16px;padding:12px;margin-bottom:12px}
+#stage{width:100%;aspect-ratio:4/3;display:block;border-radius:12px;background:#5ac6c0;touch-action:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,button{font:inherit;border-radius:10px;border:1px solid #6ca6c4;padding:10px}
+input{background:#0c2d46;color:white;min-width:0;flex:1}
+button{background:#1475a5;color:white;font-weight:700}
+#controls{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:10px auto}
+#controls button{height:48px;font-size:20px;touch-action:none}
+#controls .empty{visibility:hidden}
+#chatLog{height:110px;overflow:auto;background:#0b2c43;border-radius:10px;padding:8px;font-size:13px}
+.note{font-size:12px;color:#c2e5f5}
+@media(min-width:700px){.layout{display:grid;grid-template-columns:2fr 1fr;gap:12px}.layout>section{min-width:0}}
+</style>
+</head>
+<body>
+<header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
+<main>
+<section class="card">
+ <div class="row"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button></div>
+ <p class="note">Prototipo independiente. Usa las flechas o WASD, o los controles táctiles.</p>
+</section>
+<div class="layout">
+ <section class="card">
+  <canvas id="stage" width="800" height="600" aria-label="Escenario de juego"></canvas>
+  <div id="controls">
+   <span class="empty"></span><button data-dir="up">▲</button><span class="empty"></span>
+   <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+  </div>
+ </section>
+ <section class="card">
+  <strong>💬 Chat de la sala</strong>
+  <div id="chatLog" aria-live="polite"></div>
+  <form id="chatForm" class="row" style="margin-top:8px"><input id="chatInput" maxlength="120" placeholder="Escribe un mensaje…" autocomplete="off"><button>Enviar</button></form>
+  <p id="players" class="note">Jugadores: 0</p>
+ </section>
+</div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
+const status=document.getElementById("status"),roomInput=document.getElementById("room");
+const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
+let ws=null,myId=null,roomPlayers=new Map(),me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0;
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
+function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
+function send(data){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
+function connect(){
+ const room=roomInput.value.trim();if(!/^[a-zA-Z0-9_-]{1,32}$/.test(room)){say("Nombre de sala no válido.");return}
+ if(ws)ws.close();
+ const scheme=location.protocol==="https:"?"wss:":"ws:";
+ ws=new WebSocket(scheme+"//"+location.host+"/ws");
+ status.textContent="Conectando…";
+ ws.onopen=()=>send({type:"join",room});
+ ws.onmessage=(event)=>{
+  let m;try{m=JSON.parse(event.data)}catch{return}
+  if(m.type==="welcome")myId=m.playerId;
+  if(m.type==="joined"){
+   roomPlayers.clear();(m.players||[]).forEach(p=>roomPlayers.set(p.id,p));
+   me.x=400;me.y=300;status.textContent="Conectado · sala "+m.room;
+   say("Entraste a la sala "+m.room);updateCount();
+  }
+  if(m.type==="player_joined"){roomPlayers.set(m.player.id,m.player);say(m.player.name+" entró.");updateCount()}
+  if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
+  if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);
+  if(m.type==="chat")say(m.name+": "+m.text);
+  if(m.type==="error")say("Aviso del servidor: "+m.code);
+ };
+ ws.onclose=()=>{status.textContent="Desconectado";roomPlayers.clear();updateCount()};
+ ws.onerror=()=>{status.textContent="Error de conexión"};
+}
+document.getElementById("connect").onclick=connect;
+document.getElementById("chatForm").addEventListener("submit",e=>{
+ e.preventDefault();const input=document.getElementById("chatInput"),text=input.value.trim();
+ if(text){send({type:"say",text});input.value=""}
+});
+window.addEventListener("keydown",e=>{const map={ArrowUp:"up",w:"up",W:"up",ArrowDown:"down",s:"down",S:"down",ArrowLeft:"left",a:"left",A:"left",ArrowRight:"right",d:"right",D:"right"};if(map[e.key]){keys.add(map[e.key]);e.preventDefault()}});
+window.addEventListener("keyup",e=>{const map={ArrowUp:"up",w:"up",W:"up",ArrowDown:"down",s:"down",S:"down",ArrowLeft:"left",a:"left",A:"left",ArrowRight:"right",d:"right",D:"right"};if(map[e.key])keys.delete(map[e.key])});
+document.querySelectorAll("[data-dir]").forEach(button=>{
+ const dir=button.dataset.dir;
+ button.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(dir);button.setPointerCapture(e.pointerId)});
+ const release=()=>keys.delete(dir);
+ button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("lostpointercapture",release);
+});
+function drawIsland(){
+ ctx.clearRect(0,0,800,600);
+ ctx.fillStyle="#63c9c2";ctx.fillRect(0,0,800,600);
+ ctx.fillStyle="#e7d59b";ctx.beginPath();ctx.ellipse(400,315,350,235,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#76c879";ctx.beginPath();ctx.ellipse(400,300,290,180,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#4cae70";ctx.beginPath();ctx.ellipse(400,300,190,110,0,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<12;i++){const x=130+(i*137)%540,y=135+(i*83)%320;ctx.fillStyle="#8c5b38";ctx.fillRect(x-5,y,10,25);ctx.fillStyle="#16865f";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#39aa71";ctx.beginPath();ctx.arc(x-8,y-7,10,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,48);
+}
+function drawPlayer(p,isMe){
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,17,17,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-3,4,0,Math.PI*2);ctx.arc(5,-3,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-3,2,0,Math.PI*2);ctx.arc(5,-3,2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-25);
+ ctx.restore();
+}
+function frame(time){
+ let dx=0,dy=0;keys.forEach(k=>{dx+=dirs[k][0];dy+=dirs[k][1]});
+ if(dx||dy){const length=Math.hypot(dx,dy)||1;me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
+  if(time-lastSend>55){send({type:"move",x:me.x,y:me.y});lastSend=time}
+ }
+ drawIsland();roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+connect();
+})();
+</script>
+</body>
+</html>
