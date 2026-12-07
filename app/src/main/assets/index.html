@@ -16,14 +16,17 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 .lang{min-width:125px;padding:15px;border:2px solid #8bd8ff;border-radius:15px;background:#00456eee;color:white}
 #load{display:none;color:#d5efff;font-weight:700;text-align:center}
 #offline{display:none;color:white;text-align:center}
-#tools{position:fixed;z-index:10;right:12px;top:12px}
-#toggle{width:52px;height:52px;border:2px solid white;border-radius:16px;color:white;background:linear-gradient(145deg,#087fbd,#00456e);font-size:16px;touch-action:none;box-shadow:0 3px 12px #0019}
-#panel{display:none;width:min(270px,82vw);max-height:68vh;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:12px;border:1px solid #78cfff;border-radius:15px;background:#002f56f5;box-shadow:0 8px 25px #0018;color:white}
+#tools{position:fixed;z-index:10;right:12px;top:12px;--accent:#075887;--accent2:#087fbd;--edge:#78cfff;--panelbg:#002f56f5}
+#tools[data-color='violet']{--accent:#593a91;--accent2:#8c62d6;--edge:#c4a8ff;--panelbg:#241743f5}
+#tools[data-color='green']{--accent:#176b4a;--accent2:#29a875;--edge:#91e5bd;--panelbg:#103d30f5}
+#tools[data-color='red']{--accent:#8a3038;--accent2:#d34b56;--edge:#ffadb3;--panelbg:#4a1c25f5}
+#toggle{width:52px;height:52px;border:2px solid white;border-radius:16px;color:white;background:linear-gradient(145deg,var(--accent2),var(--accent));font-size:16px;touch-action:none;box-shadow:0 3px 12px #0019}
+#panel{display:none;width:min(270px,82vw);max-height:68vh;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:12px;border:1px solid var(--edge);border-radius:15px;background:var(--panelbg);box-shadow:0 8px 25px #0018;color:white}
 #panel.open{display:grid;gap:8px}
 #panel small{color:#bde8ff;font-weight:800}
-#panel button{min-height:48px;padding:10px 12px;border:1px solid #78cfff;border-radius:10px;background:#075887;color:white;text-align:left;font-size:15px}
-#tools.light #panel{background:#eff9ff;color:#00385b;border-color:#168ac2}
-#tools.light #panel button{background:#d5efff;color:#00385b;border-color:#168ac2}
+#panel button{min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--accent);color:white;text-align:left;font-size:15px}
+#tools.light #panel{background:#eff9ff;color:#00385b;border-color:var(--accent2)}
+#tools.light #panel button{background:color-mix(in srgb,var(--accent2) 16%,white);color:#00385b;border-color:var(--accent2)}
 #tools.compact #toggle{width:44px;height:44px;border-radius:13px;font-size:14px}
 #tools.compact #panel{width:min(235px,78vw);padding:9px}
 #tools.compact #panel button{min-height:40px;padding:8px 10px;font-size:13px}
@@ -51,6 +54,7 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <button id="language">🌐 Cambiar idioma</button>
 <button id="theme">◐ Cambiar tema</button>
 <button id="size">↕ Tamaño del menú: normal</button>
+<button id="color">🎨 Color del menú: azul</button>
 <button id="position">↖ Restablecer posición</button>
 <button id="hide">Ocultar botón flotante</button>
 </div>
@@ -59,9 +63,10 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 (function(){
 const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel'), sizeButton=$('size');
 const langKey='bb.appLang'; let moved=false,start=null;
-const sizes=['normal','compact','large'];let sizeIndex=0;
+const sizes=['normal','compact','large'];let sizeIndex=0;const colors=['blue','violet','green','red'];const colorNames={blue:'azul',violet:'violeta',green:'verde',red:'rojo'};let colorIndex=0;
 try{
 tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');
+const savedColor=localStorage.getItem('bb.toolsColor');colorIndex=Math.max(0,colors.indexOf(savedColor));tools.dataset.color=colors[colorIndex];$('color').textContent='🎨 Color del menú: '+colorNames[colors[colorIndex]];
 const savedSize=localStorage.getItem('bb.toolsSize');sizeIndex=Math.max(0,sizes.indexOf(savedSize));if(sizeIndex>0)tools.classList.add(sizes[sizeIndex]);sizeButton.textContent='↕ Tamaño del menú: '+(sizeIndex===1?'pequeño':sizeIndex===2?'grande':'normal');
 const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(8,Math.min(innerWidth-60,p.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,p.top))+'px';tools.style.right='auto'}
 }catch(e){}
@@ -78,6 +83,7 @@ window.addEventListener('resize',()=>{if(tools.style.left){const r=tools.getBoun
 $('reload').onclick=()=>{if(iframe.src)iframe.src=iframe.src;panel.classList.remove('open')};
 $('language').onclick=()=>{let l='es';try{l=localStorage.getItem(langKey)||'es'}catch(e){};launch(l==='es'?'en':'es');panel.classList.remove('open')};
 $('theme').onclick=()=>{tools.classList.toggle('light');try{localStorage.setItem('bb.toolsTheme',tools.classList.contains('light')?'light':'dark')}catch(e){}};
+$('color').onclick=()=>{colorIndex=(colorIndex+1)%colors.length;tools.dataset.color=colors[colorIndex];$('color').textContent='🎨 Color del menú: '+colorNames[colors[colorIndex]];try{localStorage.setItem('bb.toolsColor',colors[colorIndex])}catch(e){}};
 sizeButton.onclick=()=>{tools.classList.remove('normal','compact','large');sizeIndex=(sizeIndex+1)%sizes.length;if(sizes[sizeIndex]!=='normal')tools.classList.add(sizes[sizeIndex]);sizeButton.textContent='↕ Tamaño del menú: '+(sizeIndex===1?'pequeño':sizeIndex===2?'grande':'normal');try{localStorage.setItem('bb.toolsSize',sizes[sizeIndex])}catch(e){}};
 $('position').onclick=()=>{tools.style.left='';tools.style.top='';tools.style.right='12px';try{localStorage.removeItem('bb.toolsPosition')}catch(e){};panel.classList.remove('open')};
 $('hide').onclick=()=>{tools.style.display='none';const b=document.createElement('button');b.textContent='BB';b.style.cssText='position:fixed;z-index:11;right:12px;top:12px;width:44px;height:44px;border-radius:14px;background:#075887;color:white;border:2px solid white';b.onclick=()=>{tools.style.display='block';b.remove()};document.body.appendChild(b)};
