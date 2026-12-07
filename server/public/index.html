@@ -29,7 +29,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
 <main>
 <section class="card">
- <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Volver a plaza</button></div>
+ <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Plaza</button><button data-room="playa" type="button">🏖️ Playa</button><button data-room="bosque" type="button">🌳 Bosque</button><button data-room="centro" type="button">🎪 Centro</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 monedas</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
 </section>
 <div class="layout">
@@ -109,6 +109,7 @@ document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListene
 document.getElementById("buyNubi").onclick=()=>send({type:"buy_character"});
 document.getElementById("goHome").onclick=()=>{roomInput.value="home";connect()};
 document.getElementById("goPlaza").onclick=()=>{roomInput.value="plaza";connect()};
+document.querySelectorAll("[data-room]").forEach(button=>button.addEventListener("click",()=>{roomInput.value=button.dataset.room;connect()}));
 document.getElementById("chatForm").addEventListener("submit",e=>{
  e.preventDefault();const input=document.getElementById("chatInput"),text=input.value.trim();
  if(text){send({type:"say",text});input.value=""}
@@ -169,14 +170,18 @@ function drawPalm(x,y,scale=1){
  ctx.fillStyle="#25a56c";ctx.beginPath();ctx.arc(0,-12,9,0,Math.PI*2);ctx.fill();ctx.restore();
 }
 function drawIsland(){
- ctx.clearRect(0,0,800,600);ctx.fillStyle="#56c5c7";ctx.fillRect(0,0,800,600);
+ const beach=currentRoom==="playa",forest=currentRoom==="bosque",center=currentRoom==="centro";
+ ctx.clearRect(0,0,800,600);ctx.fillStyle=beach?"#35b9df":forest?"#438c5c":center?"#8a78bd":"#56c5c7";ctx.fillRect(0,0,800,600);
  const diamond=(cx,cy,rx,ry,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(cx,cy-ry);ctx.lineTo(cx+rx,cy);ctx.lineTo(cx,cy+ry);ctx.lineTo(cx-rx,cy);ctx.closePath();ctx.fill()};
- diamond(400,318,340,225,"#d9bd83");diamond(400,300,310,200,"#72c879");
- diamond(400,300,235,145,"#5fbd75");diamond(400,300,112,68,"#4cae70");
+ diamond(400,318,340,225,beach?"#e8d39a":forest?"#8d7548":center?"#c7a6d8":"#d9bd83");diamond(400,300,310,200,beach?"#e7d18c":forest?"#438d52":center?"#a98ac4":"#72c879");
+ diamond(400,300,235,145,beach?"#f2dfaa":forest?"#347d49":center?"#9877b8":"#5fbd75");diamond(400,300,112,68,beach?"#dfc17d":forest?"#286d42":center?"#8061a6":"#4cae70");
  ctx.strokeStyle="#d8c18b";ctx.lineWidth=34;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(400,300);ctx.lineTo(400,115);ctx.moveTo(400,300);ctx.lineTo(170,300);ctx.moveTo(400,300);ctx.lineTo(630,300);ctx.moveTo(400,300);ctx.lineTo(400,485);ctx.stroke();
  ctx.fillStyle="#a86e49";ctx.fillRect(360,265,80,65);ctx.fillStyle="#e9d59a";ctx.fillRect(370,275,60,45);
- [[135,210],[245,115],[555,120],[665,215],[665,390],[540,490],[255,490],[125,390],[400,95]].forEach(([x,y],i)=>drawPalm(x,y,i%3===0?1.05:.85));
- ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,35);
+ if(beach){[[130,200],[250,115],[560,125],[670,220],[650,420],[170,420]].forEach(([x,y],i)=>drawPalm(x,y,i%2?0.9:1.05));ctx.fillStyle="#fff4c7";ctx.fillRect(335,245,130,70);ctx.fillStyle="#d47d45";ctx.beginPath();ctx.moveTo(320,250);ctx.lineTo(400,195);ctx.lineTo(480,250);ctx.closePath();ctx.fill();}
+ else if(forest){[[130,200],[240,110],[560,110],[670,210],[660,420],[540,490],[250,490],[120,390],[400,90]].forEach(([x,y])=>{const p=project(x,y);ctx.fillStyle="#70472e";ctx.fillRect(p.x-8,p.y-5,16,35);ctx.fillStyle="#176b43";ctx.beginPath();ctx.arc(p.x,p.y-18,29,0,Math.PI*2);ctx.fill();ctx.fillStyle="#23894f";ctx.beginPath();ctx.arc(p.x-14,p.y-25,19,0,Math.PI*2);ctx.arc(p.x+14,p.y-25,19,0,Math.PI*2);ctx.fill();});}
+ else if(center){ctx.fillStyle="#f2c94c";ctx.fillRect(345,235,110,100);ctx.fillStyle="#df6e8b";ctx.beginPath();ctx.moveTo(335,240);ctx.lineTo(400,165);ctx.lineTo(465,240);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.fillText("CLUB",400,290);}
+ else [[135,210],[245,115],[555,120],[665,215],[665,390],[540,490],[255,490],[125,390],[400,95]].forEach(([x,y],i)=>drawPalm(x,y,i%3===0?1.05:.85));
+ ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText(beach?"PLAYA DE LA ISLA":forest?"BOSQUE MÁGICO":center?"CENTRO SOCIAL":"PLAZA DE LA ISLA",400,35);
 }
 function drawCoin(c){const p=project(c.x,c.y);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}
 const avatarMotion=new Map();
