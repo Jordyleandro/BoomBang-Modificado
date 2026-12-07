@@ -177,7 +177,7 @@ wss.on("connection", (socket) => {
         const length = Math.hypot(dx, dy) || 1;
         target.socket.x = Math.max(24, Math.min(776, target.socket.x + dx / length * 34));
         target.socket.y = Math.max(24, Math.min(576, target.socket.y + dy / length * 34));
-        send(target.socket, { type: "player_hit", x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "bump" });
+        broadcast(socket.roomName, { type: "player_hit", playerId: target.socket.playerId, x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "bump" });
         broadcast(socket.roomName, { type: "player_moved", player: publicPlayer(target.socket) }, target.socket);
       }
       return;
@@ -209,7 +209,7 @@ wss.on("connection", (socket) => {
           const vlen = Math.hypot(vx, vy) || 1;
           target.socket.x = Math.max(24, Math.min(776, target.socket.x + vx / vlen * 48));
           target.socket.y = Math.max(24, Math.min(576, target.socket.y + vy / vlen * 48));
-          send(target.socket, { type: "player_hit", x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "coconut" });
+          broadcast(roomName, { type: "player_hit", playerId: target.socket.playerId, x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "coconut" });
           broadcast(roomName, { type: "player_moved", player: publicPlayer(target.socket) }, target.socket);
         }
       }, 450);
