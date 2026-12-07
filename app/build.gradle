@@ -3,6 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def gameServerUrl = project.findProperty("GAME_SERVER_URL") ?: System.getenv("GAME_SERVER_URL") ?: ""
+
 android {
     namespace 'tv.boombang.app'
     compileSdk 35
@@ -11,8 +13,13 @@ android {
         applicationId 'tv.boombang.app'
         minSdk 23
         targetSdk 28
-        versionCode 4
-        versionName '1.4-mod'
+        versionCode 5
+        versionName '0.1.0-isla-bb'
+        buildConfigField "String", "GAME_SERVER_URL", '"' + gameServerUrl + '"'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {
