@@ -102,7 +102,7 @@ wss.on("connection", (socket) => {
     if (message.type === "join") {
       const requestedRoom = typeof message.room === "string" ? message.room.trim().slice(0, 32) : "";
       if (!/^(home|[a-zA-Z0-9_-]{1,32})$/.test(requestedRoom)) return send(socket, { type: "error", code: "invalid_room" });
-      const requestedName = typeof message.name === "string" ? message.name.replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 18) : "";
+      const requestedName = typeof message.name === "string" ? message.name.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18) : "";
       socket.playerName = requestedName || ("Visitante-" + socket.playerId.slice(0, 4));
       removeFromRoom(socket);
       const roomName = requestedRoom === "home" ? "home-" + socket.playerId : requestedRoom;
