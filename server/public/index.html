@@ -28,7 +28,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
 <main>
 <section class="card">
- <div class="row"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Volver a plaza</button></div>
+ <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Volver a plaza</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 monedas</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
 </section>
 <div class="layout">
@@ -65,7 +65,7 @@ function connect(){
  const scheme=location.protocol==="https:"?"wss:":"ws:";
  ws=new WebSocket(scheme+"//"+location.host+"/ws");
  status.textContent="Conectando…";
- ws.onopen=()=>send({type:"join",room});
+ ws.onopen=()=>send({type:"join",room,name:document.getElementById("nickname").value.trim()});
  ws.onmessage=(event)=>{
   let m;try{m=JSON.parse(event.data)}catch{return}
   if(m.type==="welcome")myId=m.playerId;
