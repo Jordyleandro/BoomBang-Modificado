@@ -10,6 +10,7 @@ Este directorio contiene una primera base independiente del proyecto. No se cone
 - Chat básico de sala.
 - Monedas repartidas por la isla: el servidor valida la cercanía, registra la recogida y las repone después de 8 segundos.
 - Contador de monedas por conexión (temporal; se reinicia al desconectarse).
+- Parcela personal aislada por conexión, con acceso desde el botón «Mi parcela» y regreso a la plaza.
 - Endpoint HTTP `/health` para comprobar que el proceso está activo.
 - Límites y validación básica de mensajes.
 
