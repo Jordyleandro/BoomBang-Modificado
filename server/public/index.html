@@ -29,7 +29,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <main>
 <section class="card">
  <div class="row"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button></div>
- <p class="note">Prototipo independiente. Usa las flechas o WASD, o los controles táctiles.</p>
+ <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p>
 </section>
 <div class="layout">
  <section class="card">
@@ -52,10 +52,10 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,roomPlayers=new Map(),me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0;
+let ws=null,myId=null,roomPlayers=new Map(),coins=new Map(),wallet=0,me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
-function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
+function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}\nfunction updateWallet(){document.getElementById("wallet").textContent=String(wallet)}
 function send(data){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
 function connect(){
  const room=roomInput.value.trim();if(!/^[a-zA-Z0-9_-]{1,32}$/.test(room)){say("Nombre de sala no válido.");return}
@@ -74,7 +74,7 @@ function connect(){
   }
   if(m.type==="player_joined"){roomPlayers.set(m.player.id,m.player);say(m.player.name+" entró.");updateCount()}
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
-  if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);
+  if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);\n  if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}\n  if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
   if(m.type==="chat")say(m.name+": "+m.text);
   if(m.type==="error")say("Aviso del servidor: "+m.code);
  };
@@ -103,7 +103,7 @@ function drawIsland(){
  for(let i=0;i<12;i++){const x=130+(i*137)%540,y=135+(i*83)%320;ctx.fillStyle="#8c5b38";ctx.fillRect(x-5,y,10,25);ctx.fillStyle="#16865f";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#39aa71";ctx.beginPath();ctx.arc(x-8,y-7,10,0,Math.PI*2);ctx.fill()}
  ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,48);
 }
-function drawPlayer(p,isMe){
+function drawCoin(c){ctx.save();ctx.translate(c.x,c.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}\nfunction drawPlayer(p,isMe){
  ctx.save();ctx.translate(p.x,p.y);
  ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,17,17,7,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
@@ -117,7 +117,7 @@ function frame(time){
  if(dx||dy){const length=Math.hypot(dx,dy)||1;me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
   if(time-lastSend>55){send({type:"move",x:me.x,y:me.y});lastSend=time}
  }
- drawIsland();roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);
+ drawIsland();coins.forEach(drawCoin);roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);\n if(ws&&ws.readyState===WebSocket.OPEN&&time-lastCollect>350){for(const c of coins.values()){if(Math.hypot(me.x-c.x,me.y-c.y)<30){send({type:"collect_coin",coinId:c.id});lastCollect=time;break}}}
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
