@@ -1,0 +1,52 @@
+name: APK Isla BB - Opcion C
+on:
+  workflow_dispatch:
+  push:
+    branches: [ opcion-c-servidor-propio ]
+    paths:
+      - 'app/**'
+      - 'server/public/**'
+      - '.github/workflows/apk-option-c.yml'
+      - 'render.yaml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate game server URL
+        env:
+          GAME_SERVER_URL: ${{ vars.GAME_SERVER_URL }}
+        run: |
+          if [ -z "$GAME_SERVER_URL" ]; then
+            echo "::error::Falta configurar la variable de repositorio GAME_SERVER_URL con la URL HTTPS del servidor desplegado."
+            exit 1
+          fi
+          case "$GAME_SERVER_URL" in
+            https://*) ;;
+            *) echo "::error::GAME_SERVER_URL debe comenzar con https://"; exit 1 ;;
+          esac
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Option C APK
+        env:
+          GAME_SERVER_URL: ${{ vars.GAME_SERVER_URL }}
+        run: gradle assembleDebug -PGAME_SERVER_URL="$GAME_SERVER_URL"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Isla-BB-Opcion-C-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
