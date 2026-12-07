@@ -92,6 +92,7 @@ wss.on("connection", (socket) => {
   socket.lastPunchAt = 0;
   socket.lastCoconutAt = 0;
   socket.lastEmoteAt = 0;
+  socket.lastChatAt = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   send(socket, { type: "welcome", playerId: socket.playerId });
 
@@ -247,8 +248,12 @@ wss.on("connection", (socket) => {
     }
     if (message.type === "say") {
       if (!socket.roomName) return send(socket, { type: "error", code: "join_room_first" });
+      const now = Date.now();
+      if (now - socket.lastChatAt < 800) return;
       const text = typeof message.text === "string" ? message.text.trim().slice(0, 120) : "";
-      if (text) broadcast(socket.roomName, { type: "chat", playerId: socket.playerId, name: socket.playerName, text });
+      if (!text) return;
+      socket.lastChatAt = now;
+      broadcast(socket.roomName, { type: "chat", playerId: socket.playerId, name: socket.playerName, text });
       return;
     }
     if (message.type === "ping") return send(socket, { type: "pong", at: Date.now() });
