@@ -81,7 +81,19 @@ class MainActivity : Activity() {
             setAcceptThirdPartyCookies(webView, true)
         }
         setContentView(webView)
-        webView.loadUrl("file:///android_asset/index.html")
+
+        val gameUrl = BuildConfig.GAME_SERVER_URL.trim()
+        if (gameUrl.startsWith("https://")) {
+            webView.loadUrl(gameUrl)
+        } else {
+            webView.loadData(
+                "<html><body style='background:#102b45;color:white;font-family:sans-serif;padding:28px'>" +
+                    "<h2>Isla BB todavía no está configurada</h2>" +
+                    "<p>Falta conectar esta APK al servidor HTTPS del juego.</p></body></html>",
+                "text/html",
+                "UTF-8"
+            )
+        }
     }
 
     @Deprecated("Deprecated in Android API")
