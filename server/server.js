@@ -52,7 +52,7 @@ function ensureCoins(roomName) {
   return roomCoins.get(roomName);
 }
 function publicPlayer(socket) {
-  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color, accessory: socket.accessory || "none" };
+  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color, accessory: socket.accessory || "none", companionId: socket.companionId || null };
 }
 function send(socket, payload) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
@@ -88,6 +88,7 @@ wss.on("connection", (socket) => {
   socket.y = 300;
   socket.coins = 0;
   socket.characters = [{ id: "lumi-" + socket.playerId, name: "Lumi", kind: "lumi" }];
+  socket.companionId = socket.characters[0].id;
   socket.displaySlots = [null, null, null];
   socket.lastPunchAt = 0;
   socket.lastCoconutAt = 0;
@@ -116,7 +117,7 @@ wss.on("connection", (socket) => {
       const room = rooms.get(roomName);
       const existing = Array.from(room, publicPlayer);
       room.add(socket);
-      send(socket, { type: "joined", room: requestedRoom, players: existing, coins: requestedRoom === "home" ? [] : ensureCoins(roomName), wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots });
+      send(socket, { type: "joined", room: requestedRoom, players: existing, coins: requestedRoom === "home" ? [] : ensureCoins(roomName), wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots, companionId: socket.companionId });
       broadcast(roomName, { type: "player_joined", player: publicPlayer(socket) }, socket);
       return;
     }
@@ -245,6 +246,14 @@ wss.on("connection", (socket) => {
       socket.coins -= item.price;
       socket.characters.push({ id: kind + "-" + socket.playerId, name: item.name, kind });
       send(socket, { type: "purchase_result", ok: true, wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots });
+      return;
+    }
+    if (message.type === "select_companion") {
+      const characterId = typeof message.characterId === "string" ? message.characterId : "";
+      const character = socket.characters.find(item => item.id === characterId);
+      if (!character) return send(socket, { type: "error", code: "companion_not_owned" });
+      socket.companionId = character.id;
+      broadcast(socket.roomName, { type: "player_companion", playerId: socket.playerId, companionId: socket.companionId });
       return;
     }
     if (message.type === "place_character") {
