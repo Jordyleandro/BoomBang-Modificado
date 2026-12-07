@@ -42,3 +42,4 @@ La APK actual todavía carga el cliente web externo. No se cambia ese destino ha
 - Acciones de sala: golpes caricaturescos a corta distancia y lanzamiento de cocos con enfriamiento y empujón temporal; disponibles solo en salas públicas.
 
 - Zonas públicas temáticas accesibles desde botones rápidos: plaza, playa, bosque mágico y centro social. Cada zona usa una sala multijugador independiente; el cambio de zona vuelve a sincronizar la sesión.
+- Chat de sala con burbujas temporales sobre los avatares y límite de frecuencia de mensajes en el servidor.
