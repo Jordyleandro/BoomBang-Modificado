@@ -40,3 +40,5 @@ GitHub Actions incluye una comprobación automática de instalación de dependen
 La APK actual todavía carga el cliente web externo. No se cambia ese destino hasta tener el servidor desplegado y probado, para no dejar la APK sin juego.
 
 - Acciones de sala: golpes caricaturescos a corta distancia y lanzamiento de cocos con enfriamiento y empujón temporal; disponibles solo en salas públicas.
+
+- Zonas públicas temáticas accesibles desde botones rápidos: plaza, playa, bosque mágico y centro social. Cada zona usa una sala multijugador independiente; el cambio de zona vuelve a sincronizar la sesión.
