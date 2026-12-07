@@ -48,3 +48,4 @@ La APK actual todavía carga el cliente web externo. No se cambia ese destino ha
 - Tienda de coleccionables ampliada: Nubi cuesta 5 monedas y Pipo 8; el servidor comprueba catálogo, saldo y compras repetidas antes de añadirlos al inventario.
 - Impactos de golpes y cocos sincronizados para toda la sala: cada jugador ve el empujón y el efecto visual en el avatar afectado.
 - Accesorios de avatar: gorra, corona y gafas, además de la opción sin accesorio; el servidor valida la selección y la comparte con toda la sala.
+- Control básico de velocidad de movimiento validado en el servidor para rechazar desplazamientos imposibles y mantener el juego más justo.
