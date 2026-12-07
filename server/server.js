@@ -93,6 +93,7 @@ wss.on("connection", (socket) => {
   socket.lastCoconutAt = 0;
   socket.lastEmoteAt = 0;
   socket.lastChatAt = 0;
+  socket.lastMoveAt = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   socket.accessory = "none";
   send(socket, { type: "welcome", playerId: socket.playerId });
@@ -141,8 +142,17 @@ wss.on("connection", (socket) => {
       if (!socket.roomName) return;
       const x = Number(message.x), y = Number(message.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      socket.x = Math.max(24, Math.min(776, x));
-      socket.y = Math.max(24, Math.min(576, y));
+      const boundedX = Math.max(24, Math.min(776, x));
+      const boundedY = Math.max(24, Math.min(576, y));
+      const now = Date.now();
+      if (socket.lastMoveAt) {
+        const elapsed = Math.max(1, now - socket.lastMoveAt);
+        const allowedDistance = Math.max(18, elapsed * 0.18 + 8);
+        if (Math.hypot(boundedX - socket.x, boundedY - socket.y) > allowedDistance) return;
+      }
+      socket.lastMoveAt = now;
+      socket.x = boundedX;
+      socket.y = boundedY;
       broadcast(socket.roomName, { type: "player_moved", player: publicPlayer(socket) }, socket);
       return;
     }
