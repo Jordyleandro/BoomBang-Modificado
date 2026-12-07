@@ -52,7 +52,7 @@ function ensureCoins(roomName) {
   return roomCoins.get(roomName);
 }
 function publicPlayer(socket) {
-  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color, accessory: socket.accessory || "none", companionId: socket.companionId || null };
+  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color, accessory: socket.accessory || "none", companionId: socket.companionId || null, companionKind: socket.characters.find(item => item.id === socket.companionId)?.kind || "lumi" };
 }
 function send(socket, payload) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
@@ -253,7 +253,7 @@ wss.on("connection", (socket) => {
       const character = socket.characters.find(item => item.id === characterId);
       if (!character) return send(socket, { type: "error", code: "companion_not_owned" });
       socket.companionId = character.id;
-      broadcast(socket.roomName, { type: "player_companion", playerId: socket.playerId, companionId: socket.companionId });
+      broadcast(socket.roomName, { type: "player_companion", playerId: socket.playerId, companionId: socket.companionId, companionKind: character.kind });
       return;
     }
     if (message.type === "place_character") {
