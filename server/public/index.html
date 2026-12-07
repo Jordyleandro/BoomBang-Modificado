@@ -33,6 +33,7 @@ button{background:#1475a5;color:white;font-weight:700}
  <div class="row"><span class="note">Tu estilo:</span><div class="style-picker" id="stylePicker"><button class="style-dot" data-color="#ffca55" style="background:#ffca55" aria-label="Amarillo" aria-pressed="true"></button><button class="style-dot" data-color="#70d6ff" style="background:#70d6ff" aria-label="Azul" aria-pressed="false"></button><button class="style-dot" data-color="#c7f464" style="background:#c7f464" aria-label="Verde" aria-pressed="false"></button><button class="style-dot" data-color="#ff91b8" style="background:#ff91b8" aria-label="Rosa" aria-pressed="false"></button><button class="style-dot" data-color="#c5a3ff" style="background:#c5a3ff" aria-label="Violeta" aria-pressed="false"></button></div></div>
  <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Plaza</button><button data-room="playa" type="button">🏖️ Playa</button><button data-room="bosque" type="button">🌳 Bosque</button><button data-room="centro" type="button">🎪 Centro</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 monedas</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
+ <div class="row" style="margin-top:8px"><strong>🎒 Inventario:</strong><span class="note">Elige un personaje y toca un pedestal en tu parcela para exhibirlo.</span></div><div id="inventory" class="row" aria-live="polite"></div>
 </section>
 <div class="layout">
  <section class="card">
@@ -56,11 +57,12 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[],localEmote="",localEmoteUntil=0,localChatText="",localChatUntil=0;
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],selectedCharacterId=null,displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[],localEmote="",localEmoteUntil=0,localChatText="",localChatUntil=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
 function updateWallet(){document.getElementById("wallet").textContent=String(wallet)}
+function renderInventory(){const root=document.getElementById("inventory");root.replaceChildren();if(!characters.length){const label=document.createElement("span");label.className="note";label.textContent="Aún no tienes personajes.";root.append(label);return}characters.forEach(character=>{const button=document.createElement("button");button.type="button";button.textContent=(character.kind==="nubi"?"🔵 ":"🟡 ")+character.name+(selectedCharacterId===character.id?" ✓":"");button.style.background=selectedCharacterId===character.id?"#287c55":"#1475a5";button.onclick=()=>{selectedCharacterId=character.id;renderInventory();say("Seleccionaste a "+character.name+". Ve a tu parcela para exhibirlo.")};root.append(button)})}
 function setRemotePlayer(player){
  const previous=roomPlayers.get(player.id);
  player.movingUntil=previous&&(previous.x!==player.x||previous.y!==player.y)?performance.now()+180:(previous?.movingUntil||0);
@@ -79,7 +81,7 @@ function connect(){
   if(m.type==="welcome")myId=m.playerId;
   if(m.type==="joined"){
    roomPlayers.clear();(m.players||[]).forEach(p=>roomPlayers.set(p.id,p));
-   currentRoom=m.room||room;roomInput.value=currentRoom;coins.clear();(m.coins||[]).forEach(c=>coins.set(c.id,c));wallet=Number(m.wallet)||0;characters=m.characters||[];displaySlots=m.displaySlots||[null,null,null];updateWallet();
+   currentRoom=m.room||room;roomInput.value=currentRoom;coins.clear();(m.coins||[]).forEach(c=>coins.set(c.id,c));wallet=Number(m.wallet)||0;characters=m.characters||[];displaySlots=m.displaySlots||[null,null,null];selectedCharacterId=characters[0]?.id||null;renderInventory();updateWallet();
    me.x=400;me.y=300;status.textContent="Conectado · "+(currentRoom==="home"?"mi parcela":"sala "+currentRoom);
    say(m.room==="home"?"Entraste a tu parcela personal.":"Entraste a la sala "+m.room);updateCount();
   }
@@ -93,10 +95,10 @@ function connect(){
   if(m.type==="coconut_thrown")projectiles.push({...m.projectile,started:performance.now()});
   if(m.type==="punch_action")effects.push({x:m.x,y:m.y,kind:"punch",started:performance.now()});
   if(m.type==="player_hit"){me.x=m.x;me.y=m.y;effects.push({x:m.x,y:m.y,kind:m.effect||"bump",started:performance.now()});say(m.effect==="coconut"?"¡Te llegó un coco!":"¡Recibiste un empujón!");}
-  if(m.type==="home_state"){characters=m.characters||characters;displaySlots=m.displaySlots||[null,null,null];say("Tu parcela se actualizó.");}
+  if(m.type==="home_state"){characters=m.characters||characters;displaySlots=m.displaySlots||[null,null,null];renderInventory();say("Tu parcela se actualizó.");}
   if(m.type==="purchase_result"){
    wallet=Number(m.wallet)||0;updateWallet();
-   if(m.ok){characters=m.characters||characters;displaySlots=m.displaySlots||displaySlots;say("¡Compraste a Nubi! Ya puedes exhibirlo en tu parcela.");}
+   if(m.ok){characters=m.characters||characters;displaySlots=m.displaySlots||displaySlots;selectedCharacterId=characters[characters.length-1]?.id||selectedCharacterId;renderInventory();say("¡Compraste a Nubi! Ya puedes exhibirlo en tu parcela.");}
    else say(m.code==="not_enough_coins"?"Necesitas 5 monedas para comprar a Nubi.":"Ya tienes a Nubi.");
   }
   if(m.type==="chat"){say(m.name+": "+m.text);if(m.playerId===myId){localChatText=m.text;localChatUntil=performance.now()+3500;}else{const p=roomPlayers.get(m.playerId);if(p){p.chatText=m.text;p.chatUntil=performance.now()+3500;}}}
@@ -163,7 +165,7 @@ canvas.addEventListener("pointerdown",event=>{
  const slot=pedestals.findIndex(px=>Math.hypot(x-px,y-480)<65);
  if(slot<0)return;
  if(displaySlots[slot])send({type:"remove_character",slot});
- else if(characters.length)send({type:"place_character",slot,characterId:characters[0].id});
+ else if(selectedCharacterId)send({type:"place_character",slot,characterId:selectedCharacterId});
  else say("No tienes personajes disponibles.");
 });
 function project(x,y){return {x:400+(x-400)*.72+(y-300)*.42,y:300+(y-300)*.34-(x-400)*.20};}
