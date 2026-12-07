@@ -96,15 +96,17 @@ wss.on("connection", (socket) => {
     catch { return send(socket, { type: "error", code: "invalid_json" }); }
 
     if (message.type === "join") {
-      const roomName = typeof message.room === "string" ? message.room.trim().slice(0, 32) : "";
-      if (!/^[a-zA-Z0-9_-]{1,32}$/.test(roomName)) return send(socket, { type: "error", code: "invalid_room" });
+      const requestedRoom = typeof message.room === "string" ? message.room.trim().slice(0, 32) : "";
+      if (!/^(home|[a-zA-Z0-9_-]{1,32})$/.test(requestedRoom)) return send(socket, { type: "error", code: "invalid_room" });
       removeFromRoom(socket);
+      const roomName = requestedRoom === "home" ? "home-" + socket.playerId : requestedRoom;
+      socket.roomLabel = requestedRoom;
       socket.roomName = roomName;
       if (!rooms.has(roomName)) rooms.set(roomName, new Set());
       const room = rooms.get(roomName);
       const existing = Array.from(room, publicPlayer);
       room.add(socket);
-      send(socket, { type: "joined", room: roomName, players: existing, coins: ensureCoins(roomName), wallet: socket.coins });
+      send(socket, { type: "joined", room: requestedRoom, players: existing, coins: requestedRoom === "home" ? [] : ensureCoins(roomName), wallet: socket.coins });
       broadcast(roomName, { type: "player_joined", player: publicPlayer(socket) }, socket);
       return;
     }
