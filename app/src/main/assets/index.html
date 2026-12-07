@@ -77,7 +77,6 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <div id="panel">
 <small>AJUSTES DE LA APLICACIÓN</small>
 <button id="playerOpen">🎧 Radio y mi música</button>
-<button id="scgOpen">🟡 SCG-92 · Control manual</button>
 <button id="diagnosticsOpen">🛠 Diagnóstico y compatibilidad</button>
 <button id="reload">↻ Recargar BoomBang</button>
 <button id="language">🌐 Cambiar idioma</button>
@@ -121,13 +120,6 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
  <input id="musicVolume" type="range" min="0" max="100" value="80">
  <audio id="audioPlayer" preload="none"></audio>
 </section>
-<section id="scgPanel" aria-label="SCG-92 control manual" style="display:none;position:fixed;z-index:35;left:6vw;right:6vw;top:50%;transform:translateY(-50%);max-width:360px;margin:auto;padding:16px;border:2px solid #ffd54a;border-radius:18px;background:linear-gradient(160deg,#403500,#171300);color:#fff;box-shadow:0 12px 40px #000b">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;font-size:19px">🟡 SCG-92</h2><button id="scgClose" style="min-height:42px;padding:8px 12px;border:1px solid #ffe27a;border-radius:10px;background:#6b5100;color:white;font-weight:700">Cerrar</button></div>
- <p style="font-size:13px;color:#ffe9a3">Panel de apoyo manual. No genera toques automáticos ni modifica el funcionamiento del servidor.</p>
- <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #8a7225;border-radius:10px;background:#ffffff10"><span>Acciones manuales contadas</span><strong id="scgCount" style="font-size:24px">0</strong></div>
- <button id="scgAdd" style="width:100%;min-height:52px;margin-top:10px;border:1px solid #ffe27a;border-radius:10px;background:#8b6b00;color:white;font-weight:800">＋ Registrar toque manual</button>
- <button id="scgReset" style="width:100%;min-height:44px;margin-top:8px;border:1px solid #ffe27a;border-radius:10px;background:#554300;color:white;font-weight:700">↺ Reiniciar contador</button>
-</section>
 <section id="diagnostics" aria-label="Diagnóstico de compatibilidad">
  <h2>🛠 Diagnóstico de BoomBang</h2>
  <p id="diagInternet">Internet: comprobando…</p>
@@ -166,11 +158,6 @@ function loadTrack(autoplay){
  if(autoplay)audio.play().then(()=>{$('musicStatus').textContent='Reproduciendo música del teléfono.'}).catch(()=>{$('musicStatus').textContent='No se pudo reproducir este archivo.'});
 }
 $('playerOpen').onclick=()=>{music.classList.add('open');panel.classList.remove('open');showMusicTab('radio')};
-$('scgOpen').onclick=()=>{$('scgPanel').style.display='block';panel.classList.remove('open')};
-$('scgClose').onclick=()=>$('scgPanel').style.display='none';
-let scgManualCount=0;
-$('scgAdd').onclick=()=>{$('scgCount').textContent=String(++scgManualCount)};
-$('scgReset').onclick=()=>{scgManualCount=0;$('scgCount').textContent='0'};
 $('musicClose').onclick=()=>music.classList.remove('open');
 $('musicStop').onclick=()=>{audio.pause();try{audio.currentTime=0}catch(e){};$('musicProgress').value=0;$('elapsed').textContent='0:00';$('musicStatus').textContent='Reproducción detenida.'};
 $('radioTabButton').onclick=()=>showMusicTab('radio');
