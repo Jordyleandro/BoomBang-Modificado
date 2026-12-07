@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes,maximum-scale=3">
+<meta name="theme-color" content="#00456e">
+<title>BoomBang</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#002a5d;font-family:system-ui,sans-serif}
+#client{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+#splash{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8vh 22px 7vh;background:linear-gradient(180deg,#001832aa,#002a5ddd),url('https://static.boombang.tv/html_static_prod/images/flowerpower/flowerpoweraniv12.png') center/cover}
+.logo{width:min(280px,75vw);margin-top:5vh;filter:drop-shadow(0 3px 9px #001)}
+.title{color:white;font-size:19px;font-weight:800;text-align:center;margin-bottom:16px}
+.langs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+button{font:700 15px system-ui;cursor:pointer}
+.lang{min-width:125px;padding:15px;border:2px solid #8bd8ff;border-radius:15px;background:#00456eee;color:white}
+#load{display:none;color:#d5efff;font-weight:700;text-align:center}
+#offline{display:none;color:white;text-align:center}
+#tools{position:fixed;z-index:10;right:12px;top:12px}
+#toggle{width:48px;height:48px;border:2px solid white;border-radius:15px;color:white;background:linear-gradient(145deg,#087fbd,#00456e);font-size:16px;touch-action:none}
+#panel{display:none;width:min(245px,78vw);margin-top:8px;padding:12px;border:1px solid #78cfff;border-radius:15px;background:#002f56f5;box-shadow:0 8px 25px #0018;color:white}
+#panel.open{display:grid;gap:8px}
+#panel small{color:#bde8ff;font-weight:800}
+#panel button{min-height:40px;padding:8px;border:1px solid #78cfff;border-radius:9px;background:#075887;color:white;text-align:left}
+#tools.light #panel{background:#eff9ff;color:#00385b;border-color:#168ac2}
+#tools.light #panel button{background:#d5efff;color:#00385b;border-color:#168ac2}
+</style>
+</head>
+<body>
+<div id="splash">
+<img class="logo" src="https://static.boombang.tv/resources/img/logo/logo.webp?2" alt="BoomBang">
+<div id="choose" style="display:none">
+<div class="title">Elige tu idioma / Choose your language</div>
+<div class="langs"><button class="lang" data-lang="es">🇪🇸 Español</button><button class="lang" data-lang="en">🇬🇧 English</button></div>
+</div>
+<div id="load">Conectando con BoomBang…</div>
+<div id="offline"><div class="title">Sin conexión a internet</div><button class="lang" id="retry">Reintentar</button></div>
+</div>
+<iframe id="client" allow="fullscreen; autoplay; clipboard-read; clipboard-write" allowfullscreen></iframe>
+<div id="tools">
+<button id="toggle" aria-label="Abrir ajustes">BB</button>
+<div id="panel">
+<small>AJUSTES DE LA APLICACIÓN</small>
+<button id="reload">↻ Recargar BoomBang</button>
+<button id="language">🌐 Cambiar idioma</button>
+<button id="theme">◐ Cambiar tema</button>
+<button id="position">↖ Restablecer posición</button>
+<button id="hide">Ocultar botón flotante</button>
+</div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel');
+const langKey='bb.appLang'; let moved=false,start=null;
+try{tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(0,Math.min(innerWidth-52,p.left))+'px';tools.style.top=Math.max(0,Math.min(innerHeight-52,p.top))+'px';tools.style.right='auto'}}catch(e){}
+function launch(lang){lang=lang==='en'?'en':'es';try{localStorage.setItem(langKey,lang)}catch(e){};document.documentElement.lang=lang;choose.style.display='none';offline.style.display='none';load.style.display='block';splash.style.display='flex';iframe.style.display='none';iframe.onload=()=>{splash.style.display='none';iframe.style.display='block'};iframe.src='https://static.boombang.tv/betahtml5/index.html?app=1&lang='+lang}
+function startApp(){let saved=null;try{saved=localStorage.getItem(langKey)}catch(e){};if(saved==='es'||saved==='en')launch(saved);else{load.style.display='none';choose.style.display='block'}}
+function check(){if(!navigator.onLine){choose.style.display='none';load.style.display='none';offline.style.display='block';return}fetch('https://static.boombang.tv/resources/favicon/favicon-32x32.png?cb='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(startApp).catch(()=>{choose.style.display='none';load.style.display='none';offline.style.display='block'})}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>launch(b.dataset.lang)));
+$('retry').onclick=check;window.addEventListener('online',check);
+toggle.addEventListener('pointerdown',e=>{moved=false;const r=tools.getBoundingClientRect();start={x:e.clientX,y:e.clientY,left:r.left,top:r.top};toggle.setPointerCapture(e.pointerId)});
+toggle.addEventListener('pointermove',e=>{if(!start)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){tools.style.left=Math.max(0,Math.min(innerWidth-52,start.left+dx))+'px';tools.style.top=Math.max(0,Math.min(innerHeight-52,start.top+dy))+'px';tools.style.right='auto'}});
+toggle.addEventListener('pointerup',()=>{if(moved)try{const r=tools.getBoundingClientRect();localStorage.setItem('bb.toolsPosition',JSON.stringify({left:r.left,top:r.top}))}catch(e){};start=null});
+toggle.onclick=()=>{if(moved){moved=false;return}panel.classList.toggle('open')};
+$('reload').onclick=()=>{if(iframe.src)iframe.src=iframe.src;panel.classList.remove('open')};
+$('language').onclick=()=>{let l='es';try{l=localStorage.getItem(langKey)||'es'}catch(e){};launch(l==='es'?'en':'es');panel.classList.remove('open')};
+$('theme').onclick=()=>{tools.classList.toggle('light');try{localStorage.setItem('bb.toolsTheme',tools.classList.contains('light')?'light':'dark')}catch(e){}};
+$('position').onclick=()=>{tools.style.left='';tools.style.top='';tools.style.right='12px';try{localStorage.removeItem('bb.toolsPosition')}catch(e){};panel.classList.remove('open')};
+$('hide').onclick=()=>{tools.style.display='none';const b=document.createElement('button');b.textContent='BB';b.style.cssText='position:fixed;z-index:11;right:12px;top:12px;width:44px;height:44px;border-radius:14px;background:#075887;color:white;border:2px solid white';b.onclick=()=>{tools.style.display='block';b.remove()};document.body.appendChild(b)};
+check();
+})();
+</script>
+</body>
+</html>
