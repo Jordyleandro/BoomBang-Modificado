@@ -32,7 +32,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <section class="card">
  <div class="row"><span class="note">Tu estilo:</span><div class="style-picker" id="stylePicker"><button class="style-dot" data-color="#ffca55" style="background:#ffca55" aria-label="Amarillo" aria-pressed="true"></button><button class="style-dot" data-color="#70d6ff" style="background:#70d6ff" aria-label="Azul" aria-pressed="false"></button><button class="style-dot" data-color="#c7f464" style="background:#c7f464" aria-label="Verde" aria-pressed="false"></button><button class="style-dot" data-color="#ff91b8" style="background:#ff91b8" aria-label="Rosa" aria-pressed="false"></button><button class="style-dot" data-color="#c5a3ff" style="background:#c5a3ff" aria-label="Violeta" aria-pressed="false"></button></div></div>
  <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Plaza</button><button data-room="playa" type="button">🏖️ Playa</button><button data-room="bosque" type="button">🌳 Bosque</button><button data-room="centro" type="button">🎪 Centro</button></div>
- <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 monedas</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
+ <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 🪙</button><button id="buyPipo" type="button">Comprar Pipo · 8 🪙</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
  <div class="row" style="margin-top:8px"><strong>🎒 Inventario:</strong><span class="note">Elige un personaje y toca un pedestal en tu parcela para exhibirlo.</span></div><div id="inventory" class="row" aria-live="polite"></div>
 </section>
 <div class="layout">
@@ -62,7 +62,7 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
 function updateWallet(){document.getElementById("wallet").textContent=String(wallet)}
-function renderInventory(){const root=document.getElementById("inventory");root.replaceChildren();if(!characters.length){const label=document.createElement("span");label.className="note";label.textContent="Aún no tienes personajes.";root.append(label);return}characters.forEach(character=>{const button=document.createElement("button");button.type="button";button.textContent=(character.kind==="nubi"?"🔵 ":"🟡 ")+character.name+(selectedCharacterId===character.id?" ✓":"");button.style.background=selectedCharacterId===character.id?"#287c55":"#1475a5";button.onclick=()=>{selectedCharacterId=character.id;renderInventory();say("Seleccionaste a "+character.name+". Ve a tu parcela para exhibirlo.")};root.append(button)})}
+function renderInventory(){const root=document.getElementById("inventory");root.replaceChildren();if(!characters.length){const label=document.createElement("span");label.className="note";label.textContent="Aún no tienes personajes.";root.append(label);return}characters.forEach(character=>{const button=document.createElement("button");button.type="button";button.textContent=(character.kind==="nubi"?"🔵 ":character.kind==="pipo"?"🟠 ":"🟡 ")+character.name+(selectedCharacterId===character.id?" ✓":"");button.style.background=selectedCharacterId===character.id?"#287c55":"#1475a5";button.onclick=()=>{selectedCharacterId=character.id;renderInventory();say("Seleccionaste a "+character.name+". Ve a tu parcela para exhibirlo.")};root.append(button)})}
 function setRemotePlayer(player){
  const previous=roomPlayers.get(player.id);
  player.movingUntil=previous&&(previous.x!==player.x||previous.y!==player.y)?performance.now()+180:(previous?.movingUntil||0);
@@ -112,7 +112,7 @@ document.querySelectorAll(".style-dot").forEach(button=>button.addEventListener(
 document.getElementById("punch").onclick=()=>send({type:"punch"});
 document.getElementById("coconut").onclick=()=>send({type:"throw_coconut",dx:lastDir.x,dy:lastDir.y});
 document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListener("click",()=>send({type:"emote",emote:button.dataset.emote})));
-document.getElementById("buyNubi").onclick=()=>send({type:"buy_character"});
+document.getElementById("buyNubi").onclick=()=>send({type:"buy_character",kind:"nubi"});\ndocument.getElementById("buyPipo").onclick=()=>send({type:"buy_character",kind:"pipo"});
 document.getElementById("goHome").onclick=()=>{roomInput.value="home";connect()};
 document.getElementById("goPlaza").onclick=()=>{roomInput.value="plaza";connect()};
 document.querySelectorAll("[data-room]").forEach(button=>button.addEventListener("click",()=>{roomInput.value=button.dataset.room;connect()}));
@@ -145,7 +145,7 @@ function drawHome(){
   const characterId=displaySlots[index];
   const character=characters.find(item=>item.id===characterId);
   if(character){
-   ctx.fillStyle=character.kind==="nubi"?"#8bd8ff":"#f7c94c";ctx.beginPath();ctx.arc(x,438,22,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=character.kind==="nubi"?"#8bd8ff":character.kind==="pipo"?"#ff9d54":"#f7c94c";ctx.beginPath();ctx.arc(x,438,22,0,Math.PI*2);ctx.fill();
    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-7,434,5,0,Math.PI*2);ctx.arc(x+7,434,5,0,Math.PI*2);ctx.fill();
    ctx.fillStyle="#20364a";ctx.beginPath();ctx.arc(x-7,434,2,0,Math.PI*2);ctx.arc(x+7,434,2,0,Math.PI*2);ctx.fill();
    ctx.fillStyle="#5b3b25";ctx.font="bold 12px system-ui";ctx.fillText(character.name,x,475);
