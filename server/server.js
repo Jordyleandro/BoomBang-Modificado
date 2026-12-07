@@ -118,6 +118,15 @@ wss.on("connection", (socket) => {
       broadcast(roomName, { type: "player_joined", player: publicPlayer(socket) }, socket);
       return;
     }
+    if (message.type === "set_style") {
+      if (!socket.roomName) return send(socket, { type: "error", code: "join_room_first" });
+      const allowedColors = new Set(["#ffca55", "#70d6ff", "#c7f464", "#ff91b8", "#c5a3ff"]);
+      const color = typeof message.color === "string" ? message.color : "";
+      if (!allowedColors.has(color)) return send(socket, { type: "error", code: "invalid_style" });
+      socket.color = color;
+      broadcast(socket.roomName, { type: "player_style", playerId: socket.playerId, color });
+      return;
+    }
     if (message.type === "move") {
       if (!socket.roomName) return;
       const x = Number(message.x), y = Number(message.y);
