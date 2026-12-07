@@ -54,7 +54,7 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[],localEmote="",localEmoteUntil=0;
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[],localEmote="",localEmoteUntil=0,localChatText="",localChatUntil=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
@@ -96,7 +96,7 @@ function connect(){
    if(m.ok){characters=m.characters||characters;displaySlots=m.displaySlots||displaySlots;say("¡Compraste a Nubi! Ya puedes exhibirlo en tu parcela.");}
    else say(m.code==="not_enough_coins"?"Necesitas 5 monedas para comprar a Nubi.":"Ya tienes a Nubi.");
   }
-  if(m.type==="chat")say(m.name+": "+m.text);
+  if(m.type==="chat"){say(m.name+": "+m.text);if(m.playerId===myId){localChatText=m.text;localChatUntil=performance.now()+3500;}else{const p=roomPlayers.get(m.playerId);if(p){p.chatText=m.text;p.chatUntil=performance.now()+3500;}}}
   if(m.type==="error")say("Aviso del servidor: "+m.code);
  };
  ws.onclose=()=>{status.textContent="Desconectado";roomPlayers.clear();updateCount()};
@@ -203,6 +203,8 @@ function drawPlayer(p,isMe,time){
  const emote=isMe?(localEmoteUntil>time?localEmote:""):(p.emoteUntil>time?p.emote:"");
  const emoteGlyph={wave:"👋",laugh:"😂",heart:"💖"}[emote];
  if(emoteGlyph){ctx.font="27px system-ui";ctx.fillText(emoteGlyph,0,-55);}
+ const bubble=isMe?(localChatUntil>time?localChatText:""):(p.chatUntil>time?p.chatText:"");
+ if(bubble){ctx.font="12px system-ui";const label=bubble.length>34?bubble.slice(0,33)+"…":bubble;const width=Math.min(190,Math.max(54,ctx.measureText(label).width+18));ctx.fillStyle="#ffffff";ctx.strokeStyle="#31546a";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-width/2,-91,width,25,9);ctx.fill();ctx.stroke();ctx.fillStyle="#17364b";ctx.textAlign="center";ctx.fillText(label,0,-74);}
  ctx.restore();
 }
 function drawActions(time){
