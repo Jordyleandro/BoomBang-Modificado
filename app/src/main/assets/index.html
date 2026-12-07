@@ -112,6 +112,7 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
    <button id="nextTrack" aria-label="Siguiente">⏭</button>
   </div>
  </div>
+ <div class="music-controls"><button id="musicStop" aria-label="Detener audio">⏹ Detener audio</button></div>
  <span id="musicStatus">Listo para reproducir.</span>
  <div class="music-row"><span class="music-small" id="elapsed">0:00</span><span class="music-small" id="duration">0:00</span></div>
  <input id="musicProgress" type="range" min="0" max="1000" value="0">
@@ -158,10 +159,14 @@ function loadTrack(autoplay){
 }
 $('playerOpen').onclick=()=>{music.classList.add('open');panel.classList.remove('open');showMusicTab('radio')};
 $('musicClose').onclick=()=>music.classList.remove('open');
+$('musicStop').onclick=()=>{audio.pause();try{audio.currentTime=0}catch(e){};$('musicProgress').value=0;$('elapsed').textContent='0:00';$('musicStatus').textContent='Reproducción detenida.'};
 $('radioTabButton').onclick=()=>showMusicTab('radio');
 $('localTabButton').onclick=()=>showMusicTab('local');
+try{const savedStation=localStorage.getItem('bb.musicStation');if(savedStation&&Array.from($('stationSelect').options).some(o=>o.value===savedStation))$('stationSelect').value=savedStation;const savedVolume=localStorage.getItem('bb.musicVolume');if(savedVolume!==null){const v=Math.max(0,Math.min(100,Number(savedVolume)||0));audio.volume=v/100;$('musicVolume').value=String(v);$('volumeValue').textContent=v+'%'}}catch(e){}
+$('stationSelect').onchange=()=>{try{localStorage.setItem('bb.musicStation',$('stationSelect').value)}catch(e){}};
 $('radioPlay').onclick=()=>{
  const opt=$('stationSelect').selectedOptions[0];if(!opt||!opt.value)return;
+ try{localStorage.setItem('bb.musicStation',opt.value)}catch(e){}
  audio.pause();audio.src=opt.value;audio.load();
  audio.play().then(()=>{$('musicStatus').textContent='Conectando con '+opt.textContent+'…'}).catch(()=>{$('musicStatus').textContent='No se pudo conectar. Prueba otra emisora.'});
 };
@@ -176,8 +181,8 @@ $('playPause').onclick=()=>{
 };
 $('previousTrack').onclick=()=>{if(!tracks.length)return;trackIndex=(trackIndex-1+tracks.length)%tracks.length;loadTrack(true)};
 $('nextTrack').onclick=()=>{if(!tracks.length)return;trackIndex=(trackIndex+1)%tracks.length;loadTrack(true)};
-$('musicVolume').oninput=e=>{audio.volume=Number(e.target.value)/100;$('volumeValue').textContent=e.target.value+'%'};
-audio.volume=.8;
+$('musicVolume').oninput=e=>{audio.volume=Number(e.target.value)/100;$('volumeValue').textContent=e.target.value+'%';try{localStorage.setItem('bb.musicVolume',e.target.value)}catch(err){}};
+if(!Number.isFinite(audio.volume)||audio.volume===1)audio.volume=.8;
 audio.onplay=()=>{$('playPause').textContent='⏸';$('musicStatus').textContent='Reproduciendo.'};
 audio.onpause=()=>{$('playPause').textContent='▶';if(audio.src)$('musicStatus').textContent='En pausa.'};
 audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0){$('musicProgress').value=Math.round(audio.currentTime/audio.duration*1000);$('elapsed').textContent=formatTime(audio.currentTime);$('duration').textContent=formatTime(audio.duration)}};
