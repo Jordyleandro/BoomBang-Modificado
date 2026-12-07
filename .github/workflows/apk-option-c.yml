@@ -13,18 +13,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Validate game server URL
-        env:
-          GAME_SERVER_URL: ${{ vars.GAME_SERVER_URL }}
-        run: |
-          if [ -z "$GAME_SERVER_URL" ]; then
-            echo "::error::Falta configurar la variable de repositorio GAME_SERVER_URL con la URL HTTPS del servidor desplegado."
-            exit 1
-          fi
-          case "$GAME_SERVER_URL" in
-            https://*) ;;
-            *) echo "::error::GAME_SERVER_URL debe comenzar con https://"; exit 1 ;;
-          esac
       - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Java 17
@@ -41,9 +29,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build Option C APK
-        env:
-          GAME_SERVER_URL: ${{ vars.GAME_SERVER_URL }}
-        run: gradle assembleDebug -PGAME_SERVER_URL="$GAME_SERVER_URL"
+        run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
