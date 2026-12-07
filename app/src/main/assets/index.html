@@ -33,6 +33,25 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 #tools.large #toggle{width:60px;height:60px;border-radius:18px;font-size:18px}
 #tools.large #panel{width:min(300px,88vw);padding:14px}
 #tools.large #panel button{min-height:54px;padding:12px 14px;font-size:16px}
+ 
+#musicPlayer{display:none;position:fixed;z-index:30;left:5vw;right:5vw;top:50%;transform:translateY(-50%);max-height:82vh;overflow:auto;padding:16px;border:2px solid #78cfff;border-radius:18px;background:linear-gradient(160deg,#07385b,#001a32);color:#fff;box-shadow:0 12px 40px #000b}
+#musicPlayer.open{display:block}
+#musicPlayer h2{margin:0;font-size:20px}
+.music-head,.music-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.music-tabs{display:flex;gap:8px;margin:14px 0}
+#musicPlayer button,#musicPlayer select{min-height:44px;padding:9px 12px;border:1px solid #78cfff;border-radius:10px;background:#075887;color:white;font:700 14px system-ui}
+#musicPlayer button{cursor:pointer}
+#musicPlayer .music-tab{flex:1}
+#musicPlayer .music-tab.active{background:#1595d0}
+#musicPlayer select{width:100%;margin:8px 0}
+#musicPlayer input[type=file]{width:100%;margin:12px 0;color:#d9f2ff}
+#musicPlayer input[type=range]{width:100%;accent-color:#28a9e8}
+#musicStatus,#trackName{display:block;min-height:24px;margin:8px 0;color:#bfeaff;font-size:13px;overflow-wrap:anywhere}
+.music-controls{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.music-controls button{min-width:62px;font-size:18px}
+.music-close{background:#73333b!important;border-color:#ff9da5!important}
+#musicPlayer .music-small{font-size:12px;color:#bfeaff}
+#musicPlayer[hidden],#radioTab[hidden],#localTab[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -50,6 +69,7 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <button id="toggle" aria-label="Abrir ajustes">BB</button>
 <div id="panel">
 <small>AJUSTES DE LA APLICACIÓN</small>
+<button id="playerOpen">🎧 Radio y mi música</button>
 <button id="reload">↻ Recargar BoomBang</button>
 <button id="language">🌐 Cambiar idioma</button>
 <button id="theme">◐ Cambiar tema</button>
@@ -59,10 +79,84 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <button id="hide">Ocultar botón flotante</button>
 </div>
 </div>
+<section id="musicPlayer" aria-label="Reproductor de música">
+ <div class="music-head"><h2>🎧 BB MUSIC</h2><button class="music-close" id="musicClose">✕ Cerrar</button></div>
+ <div class="music-tabs">
+  <button class="music-tab active" id="radioTabButton">📻 Radio online</button>
+  <button class="music-tab" id="localTabButton">🎵 Mi música</button>
+ </div>
+ <div id="radioTab">
+  <div class="music-small">Emisoras online · Reggaetón y electrónica</div>
+  <select id="stationSelect">
+   <option value="https://s6.autopo.st/proxy/cacoteoradio?mp=%2Fstream">Cacoteo Radio · Reggaetón</option>
+   <option value="https://streams.deltaradio.de/EDM/mp3-128/streams.deltaradio.de/">delta radio · EDM</option>
+   <option value="https://streams.deltaradio.de/dance/mp3-128/streams.deltaradio.de/">delta radio · Dance</option>
+  </select>
+  <button id="radioPlay">▶ Escuchar emisora</button>
+ </div>
+ <div id="localTab" hidden>
+  <div class="music-small">Elige canciones o archivos de audio guardados en tu teléfono.</div>
+  <input id="audioFiles" type="file" accept="audio/*" multiple>
+  <span id="trackName">Aún no has seleccionado música.</span>
+  <div class="music-controls">
+   <button id="previousTrack" aria-label="Anterior">⏮</button>
+   <button id="playPause" aria-label="Reproducir o pausar">▶</button>
+   <button id="nextTrack" aria-label="Siguiente">⏭</button>
+  </div>
+ </div>
+ <span id="musicStatus">Listo para reproducir.</span>
+ <div class="music-row"><span class="music-small" id="elapsed">0:00</span><span class="music-small" id="duration">0:00</span></div>
+ <input id="musicProgress" type="range" min="0" max="1000" value="0">
+ <div class="music-row"><span class="music-small">Volumen</span><span class="music-small" id="volumeValue">80%</span></div>
+ <input id="musicVolume" type="range" min="0" max="100" value="80">
+ <audio id="audioPlayer" preload="none"></audio>
+</section>
 <script>
 (function(){
 const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel'), sizeButton=$('size');
 const langKey='bb.appLang'; let moved=false,start=null;
+const music=$('musicPlayer'), audio=$('audioPlayer'), files=$('audioFiles');
+let tracks=[],trackIndex=-1,trackUrls=[];
+function showMusicTab(tab){
+ $('radioTab').hidden=tab!=='radio';$('localTab').hidden=tab!=='local';
+ $('radioTabButton').classList.toggle('active',tab==='radio');$('localTabButton').classList.toggle('active',tab==='local');
+}
+function formatTime(seconds){if(!Number.isFinite(seconds))return '0:00';const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return m+':'+String(s).padStart(2,'0')}
+function updateTrack(){if(trackIndex>=0&&tracks[trackIndex])$('trackName').textContent=(trackIndex+1)+'/'+tracks.length+' · '+tracks[trackIndex].name}
+function loadTrack(autoplay){
+ if(trackIndex<0||!trackUrls[trackIndex])return;
+ audio.src=trackUrls[trackIndex];updateTrack();audio.load();
+ if(autoplay)audio.play().then(()=>{$('musicStatus').textContent='Reproduciendo música del teléfono.'}).catch(()=>{$('musicStatus').textContent='No se pudo reproducir este archivo.'});
+}
+$('playerOpen').onclick=()=>{music.classList.add('open');panel.classList.remove('open');showMusicTab('radio')};
+$('musicClose').onclick=()=>music.classList.remove('open');
+$('radioTabButton').onclick=()=>showMusicTab('radio');
+$('localTabButton').onclick=()=>showMusicTab('local');
+$('radioPlay').onclick=()=>{
+ const opt=$('stationSelect').selectedOptions[0];if(!opt||!opt.value)return;
+ audio.pause();audio.src=opt.value;audio.load();
+ audio.play().then(()=>{$('musicStatus').textContent='Conectando con '+opt.textContent+'…'}).catch(()=>{$('musicStatus').textContent='No se pudo conectar. Prueba otra emisora.'});
+};
+files.onchange=()=>{
+ trackUrls.forEach(url=>URL.revokeObjectURL(url));
+ tracks=Array.from(files.files||[]);trackUrls=tracks.map(file=>URL.createObjectURL(file));trackIndex=tracks.length?0:-1;
+ if(trackIndex>=0){showMusicTab('local');loadTrack(true)}else{$('trackName').textContent='No se seleccionaron archivos.'}
+};
+$('playPause').onclick=()=>{
+ if(audio.paused){if(!audio.src&&trackIndex>=0)loadTrack(true);else audio.play().catch(()=>{$('musicStatus').textContent='No se pudo iniciar la reproducción.'})}
+ else audio.pause();
+};
+$('previousTrack').onclick=()=>{if(!tracks.length)return;trackIndex=(trackIndex-1+tracks.length)%tracks.length;loadTrack(true)};
+$('nextTrack').onclick=()=>{if(!tracks.length)return;trackIndex=(trackIndex+1)%tracks.length;loadTrack(true)};
+$('musicVolume').oninput=e=>{audio.volume=Number(e.target.value)/100;$('volumeValue').textContent=e.target.value+'%'};
+audio.volume=.8;
+audio.onplay=()=>{$('playPause').textContent='⏸';$('musicStatus').textContent='Reproduciendo.'};
+audio.onpause=()=>{$('playPause').textContent='▶';if(audio.src)$('musicStatus').textContent='En pausa.'};
+audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0){$('musicProgress').value=Math.round(audio.currentTime/audio.duration*1000);$('elapsed').textContent=formatTime(audio.currentTime);$('duration').textContent=formatTime(audio.duration)}};
+$('musicProgress').oninput=e=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Number(e.target.value)/1000*audio.duration};
+audio.onended=()=>{if(tracks.length){trackIndex=(trackIndex+1)%tracks.length;loadTrack(true)}};
+audio.onerror=()=>{$('musicStatus').textContent='No se pudo cargar el audio o la emisora está temporalmente fuera de servicio.'};
+
 const sizes=['normal','compact','large'];let sizeIndex=0;const colors=['blue','violet','green','red'];const colorNames={blue:'azul',violet:'violeta',green:'verde',red:'rojo'};let colorIndex=0;
 try{
 tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');
