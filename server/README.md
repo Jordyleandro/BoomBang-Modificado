@@ -44,3 +44,4 @@ La APK actual todavía carga el cliente web externo. No se cambia ese destino ha
 - Zonas públicas temáticas accesibles desde botones rápidos: plaza, playa, bosque mágico y centro social. Cada zona usa una sala multijugador independiente; el cambio de zona vuelve a sincronizar la sesión.
 - Chat de sala con burbujas temporales sobre los avatares y límite de frecuencia de mensajes en el servidor.
 - Personalización visual básica del avatar: cinco colores validados por el servidor y sincronizados con los demás jugadores.
+- Inventario visual seleccionable: el jugador elige qué personaje colocar en cualquiera de los tres pedestales de su parcela; la selección y colocación se validan en el servidor.
