@@ -6,6 +6,7 @@ Este directorio contiene una primera base independiente del proyecto. No se cone
 - Cliente web original del prototipo en `public/index.html`.
 - Isla 2D con personaje controlable desde teclado o controles táctiles.
 - Salas temporales con varios jugadores.
+- Nombre de jugador configurable al entrar, con limpieza de caracteres de control y límite de 18 caracteres.
 - Sincronización de posiciones mediante WebSocket.
 - Chat básico de sala.
 - Monedas repartidas por la isla: el servidor valida la cercanía, registra la recogida y las repone después de 8 segundos.
