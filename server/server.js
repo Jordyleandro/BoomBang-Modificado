@@ -144,6 +144,15 @@ wss.on("connection", (socket) => {
       coinTimers.set(timerKey, timer);
       return;
     }
+    if (message.type === "buy_character") {
+      const price = 5;
+      if (socket.coins < price) return send(socket, { type: "purchase_result", ok: false, code: "not_enough_coins", wallet: socket.coins });
+      if (socket.characters.some(item => item.kind === "nubi")) return send(socket, { type: "purchase_result", ok: false, code: "already_owned", wallet: socket.coins });
+      socket.coins -= price;
+      socket.characters.push({ id: "nubi-" + socket.playerId, name: "Nubi", kind: "nubi" });
+      send(socket, { type: "purchase_result", ok: true, wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots });
+      return;
+    }
     if (message.type === "place_character") {
       if (socket.roomLabel !== "home") return send(socket, { type: "error", code: "only_in_home" });
       const slot = Number(message.slot);
