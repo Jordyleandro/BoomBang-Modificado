@@ -5,7 +5,8 @@
   "description": "Servidor inicial para el juego propio del proyecto",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js"
   },
   "engines": {
     "node": ">=20"
