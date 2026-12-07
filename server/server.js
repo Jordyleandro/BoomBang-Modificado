@@ -91,6 +91,7 @@ wss.on("connection", (socket) => {
   socket.displaySlots = [null, null, null];
   socket.lastPunchAt = 0;
   socket.lastCoconutAt = 0;
+  socket.lastEmoteAt = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   send(socket, { type: "welcome", playerId: socket.playerId });
 
@@ -231,6 +232,17 @@ wss.on("connection", (socket) => {
       if (!Number.isInteger(slot) || slot < 0 || slot > 2) return send(socket, { type: "error", code: "invalid_slot" });
       socket.displaySlots[slot] = null;
       send(socket, { type: "home_state", characters: socket.characters, displaySlots: socket.displaySlots });
+      return;
+    }
+    if (message.type === "emote") {
+      if (!socket.roomName) return send(socket, { type: "error", code: "join_room_first" });
+      const allowed = new Set(["wave", "laugh", "heart"]);
+      const emote = typeof message.emote === "string" ? message.emote : "";
+      if (!allowed.has(emote)) return send(socket, { type: "error", code: "invalid_emote" });
+      const now = Date.now();
+      if (now - socket.lastEmoteAt < 800) return;
+      socket.lastEmoteAt = now;
+      broadcast(socket.roomName, { type: "emote", playerId: socket.playerId, emote });
       return;
     }
     if (message.type === "say") {
