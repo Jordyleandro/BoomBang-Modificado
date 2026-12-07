@@ -52,7 +52,7 @@ function ensureCoins(roomName) {
   return roomCoins.get(roomName);
 }
 function publicPlayer(socket) {
-  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color };
+  return { id: socket.playerId, name: socket.playerName, x: socket.x, y: socket.y, color: socket.color, accessory: socket.accessory || "none" };
 }
 function send(socket, payload) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
@@ -94,6 +94,7 @@ wss.on("connection", (socket) => {
   socket.lastEmoteAt = 0;
   socket.lastChatAt = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
+  socket.accessory = "none";
   send(socket, { type: "welcome", playerId: socket.playerId });
 
   socket.on("message", (raw) => {
@@ -125,6 +126,15 @@ wss.on("connection", (socket) => {
       if (!allowedColors.has(color)) return send(socket, { type: "error", code: "invalid_style" });
       socket.color = color;
       broadcast(socket.roomName, { type: "player_style", playerId: socket.playerId, color });
+      return;
+    }
+    if (message.type === "set_accessory") {
+      if (!socket.roomName) return send(socket, { type: "error", code: "join_room_first" });
+      const allowed = new Set(["none", "cap", "crown", "glasses"]);
+      const accessory = typeof message.accessory === "string" ? message.accessory : "";
+      if (!allowed.has(accessory)) return send(socket, { type: "error", code: "invalid_accessory" });
+      socket.accessory = accessory;
+      broadcast(socket.roomName, { type: "player_accessory", playerId: socket.playerId, accessory });
       return;
     }
     if (message.type === "move") {
