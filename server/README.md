@@ -9,6 +9,7 @@ Este directorio contiene una primera base independiente del proyecto. No se cone
 - Nombre de jugador configurable al entrar, con limpieza de caracteres de control y límite de 18 caracteres.
 - Sincronización de posiciones mediante WebSocket.
 - Chat básico de sala.
+- Gestos sociales sincronizados en la sala: saludar, reír y enviar un corazón; el servidor valida los gestos permitidos y aplica un breve enfriamiento.
 - Monedas repartidas por la isla: el servidor valida la cercanía, registra la recogida y las repone después de 8 segundos.
 - Monedas e inventario por conexión (temporales; se reinician al desconectarse).
 - Parcela personal aislada por conexión, con acceso desde el botón «Mi parcela» y regreso a la plaza.
