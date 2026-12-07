@@ -6,22 +6,22 @@
 <meta name="theme-color" content="#00456e">
 <title>BoomBang</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#002a5d;font-family:system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#002a5d;font-family:system-ui,sans-serif;overscroll-behavior:none}
 #client{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
 #splash{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8vh 22px 7vh;background:linear-gradient(180deg,#001832aa,#002a5ddd),url('https://static.boombang.tv/html_static_prod/images/flowerpower/flowerpoweraniv12.png') center/cover}
 .logo{width:min(280px,75vw);margin-top:5vh;filter:drop-shadow(0 3px 9px #001)}
 .title{color:white;font-size:19px;font-weight:800;text-align:center;margin-bottom:16px}
 .langs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-button{font:700 15px system-ui;cursor:pointer}
+button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit-user-select:none;user-select:none}
 .lang{min-width:125px;padding:15px;border:2px solid #8bd8ff;border-radius:15px;background:#00456eee;color:white}
 #load{display:none;color:#d5efff;font-weight:700;text-align:center}
 #offline{display:none;color:white;text-align:center}
 #tools{position:fixed;z-index:10;right:12px;top:12px}
-#toggle{width:48px;height:48px;border:2px solid white;border-radius:15px;color:white;background:linear-gradient(145deg,#087fbd,#00456e);font-size:16px;touch-action:none}
-#panel{display:none;width:min(245px,78vw);margin-top:8px;padding:12px;border:1px solid #78cfff;border-radius:15px;background:#002f56f5;box-shadow:0 8px 25px #0018;color:white}
+#toggle{width:52px;height:52px;border:2px solid white;border-radius:16px;color:white;background:linear-gradient(145deg,#087fbd,#00456e);font-size:16px;touch-action:none;box-shadow:0 3px 12px #0019}
+#panel{display:none;width:min(270px,82vw);max-height:68vh;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:12px;border:1px solid #78cfff;border-radius:15px;background:#002f56f5;box-shadow:0 8px 25px #0018;color:white}
 #panel.open{display:grid;gap:8px}
 #panel small{color:#bde8ff;font-weight:800}
-#panel button{min-height:40px;padding:8px;border:1px solid #78cfff;border-radius:9px;background:#075887;color:white;text-align:left}
+#panel button{min-height:48px;padding:10px 12px;border:1px solid #78cfff;border-radius:10px;background:#075887;color:white;text-align:left;font-size:15px}
 #tools.light #panel{background:#eff9ff;color:#00385b;border-color:#168ac2}
 #tools.light #panel button{background:#d5efff;color:#00385b;border-color:#168ac2}
 </style>
@@ -52,16 +52,17 @@ button{font:700 15px system-ui;cursor:pointer}
 (function(){
 const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel');
 const langKey='bb.appLang'; let moved=false,start=null;
-try{tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(0,Math.min(innerWidth-52,p.left))+'px';tools.style.top=Math.max(0,Math.min(innerHeight-52,p.top))+'px';tools.style.right='auto'}}catch(e){}
+try{tools.classList.toggle('light',localStorage.getItem('bb.toolsTheme')==='light');const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(8,Math.min(innerWidth-60,p.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,p.top))+'px';tools.style.right='auto'}}catch(e){}
 function launch(lang){lang=lang==='en'?'en':'es';try{localStorage.setItem(langKey,lang)}catch(e){};document.documentElement.lang=lang;choose.style.display='none';offline.style.display='none';load.style.display='block';splash.style.display='flex';iframe.style.display='none';iframe.onload=()=>{splash.style.display='none';iframe.style.display='block'};iframe.src='https://static.boombang.tv/betahtml5/index.html?app=1&lang='+lang}
 function startApp(){let saved=null;try{saved=localStorage.getItem(langKey)}catch(e){};if(saved==='es'||saved==='en')launch(saved);else{load.style.display='none';choose.style.display='block'}}
 function check(){if(!navigator.onLine){choose.style.display='none';load.style.display='none';offline.style.display='block';return}fetch('https://static.boombang.tv/resources/favicon/favicon-32x32.png?cb='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(startApp).catch(()=>{choose.style.display='none';load.style.display='none';offline.style.display='block'})}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>launch(b.dataset.lang)));
 $('retry').onclick=check;window.addEventListener('online',check);
 toggle.addEventListener('pointerdown',e=>{moved=false;const r=tools.getBoundingClientRect();start={x:e.clientX,y:e.clientY,left:r.left,top:r.top};toggle.setPointerCapture(e.pointerId)});
-toggle.addEventListener('pointermove',e=>{if(!start)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){tools.style.left=Math.max(0,Math.min(innerWidth-52,start.left+dx))+'px';tools.style.top=Math.max(0,Math.min(innerHeight-52,start.top+dy))+'px';tools.style.right='auto'}});
+toggle.addEventListener('pointermove',e=>{if(!start)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){tools.style.left=Math.max(8,Math.min(innerWidth-60,start.left+dx))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,start.top+dy))+'px';tools.style.right='auto'}});
 toggle.addEventListener('pointerup',()=>{if(moved)try{const r=tools.getBoundingClientRect();localStorage.setItem('bb.toolsPosition',JSON.stringify({left:r.left,top:r.top}))}catch(e){};start=null});
 toggle.onclick=()=>{if(moved){moved=false;return}panel.classList.toggle('open')};
+window.addEventListener('resize',()=>{if(tools.style.left){const r=tools.getBoundingClientRect();tools.style.left=Math.max(8,Math.min(innerWidth-60,r.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,r.top))+'px'}});
 $('reload').onclick=()=>{if(iframe.src)iframe.src=iframe.src;panel.classList.remove('open')};
 $('language').onclick=()=>{let l='es';try{l=localStorage.getItem(langKey)||'es'}catch(e){};launch(l==='es'?'en':'es');panel.classList.remove('open')};
 $('theme').onclick=()=>{tools.classList.toggle('light');try{localStorage.setItem('bb.toolsTheme',tools.classList.contains('light')?'light':'dark')}catch(e){}};
