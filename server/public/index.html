@@ -30,7 +30,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
 <main>
 <section class="card">
- <div class="row"><span class="note">Tu estilo:</span><div class="style-picker" id="stylePicker"><button class="style-dot" data-color="#ffca55" style="background:#ffca55" aria-label="Amarillo" aria-pressed="true"></button><button class="style-dot" data-color="#70d6ff" style="background:#70d6ff" aria-label="Azul" aria-pressed="false"></button><button class="style-dot" data-color="#c7f464" style="background:#c7f464" aria-label="Verde" aria-pressed="false"></button><button class="style-dot" data-color="#ff91b8" style="background:#ff91b8" aria-label="Rosa" aria-pressed="false"></button><button class="style-dot" data-color="#c5a3ff" style="background:#c5a3ff" aria-label="Violeta" aria-pressed="false"></button></div></div>
+ <div class="row"><span class="note">Tu estilo:</span><div class="style-picker" id="stylePicker"><button class="style-dot" data-color="#ffca55" style="background:#ffca55" aria-label="Amarillo" aria-pressed="true"></button><button class="style-dot" data-color="#70d6ff" style="background:#70d6ff" aria-label="Azul" aria-pressed="false"></button><button class="style-dot" data-color="#c7f464" style="background:#c7f464" aria-label="Verde" aria-pressed="false"></button><button class="style-dot" data-color="#ff91b8" style="background:#ff91b8" aria-label="Rosa" aria-pressed="false"></button><button class="style-dot" data-color="#c5a3ff" style="background:#c5a3ff" aria-label="Violeta" aria-pressed="false"></button></div></div><div class="row"><span class="note">Accesorios:</span><button type="button" data-accessory="none">Sin accesorio</button><button type="button" data-accessory="cap">🧢 Gorra</button><button type="button" data-accessory="crown">👑 Corona</button><button type="button" data-accessory="glasses">🕶️ Gafas</button></div>
  <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Plaza</button><button data-room="playa" type="button">🏖️ Playa</button><button data-room="bosque" type="button">🌳 Bosque</button><button data-room="centro" type="button">🎪 Centro</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 🪙</button><button id="buyPipo" type="button">Comprar Pipo · 8 🪙</button><span class="note">Colecciona personajes y exhibe hasta tres en tu parcela.</span></div>
  <div class="row" style="margin-top:8px"><strong>🎒 Inventario:</strong><span class="note">Elige un personaje y toca un pedestal en tu parcela para exhibirlo.</span></div><div id="inventory" class="row" aria-live="polite"></div>
@@ -89,6 +89,7 @@ function connect(){
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
   if(m.type==="player_moved")setRemotePlayer(m.player);
   if(m.type==="player_style"){const p=roomPlayers.get(m.playerId);if(p)p.color=m.color;}
+  if(m.type==="player_accessory"){if(m.playerId===myId)me.accessory=m.accessory;else{const p=roomPlayers.get(m.playerId);if(p)p.accessory=m.accessory;}}
   if(m.type==="emote"){if(m.playerId===myId){localEmote=m.emote;localEmoteUntil=performance.now()+1800;}else{const p=roomPlayers.get(m.playerId);if(p){p.emote=m.emote;p.emoteUntil=performance.now()+1800;}}}
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
@@ -109,6 +110,7 @@ function connect(){
 }
 document.getElementById("connect").onclick=connect;
 document.querySelectorAll(".style-dot").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".style-dot").forEach(item=>item.setAttribute("aria-pressed","false"));button.setAttribute("aria-pressed","true");me.color=button.dataset.color;send({type:"set_style",color:button.dataset.color});}));
+document.querySelectorAll("[data-accessory]").forEach(button=>button.addEventListener("click",()=>{me.accessory=button.dataset.accessory;send({type:"set_accessory",accessory:button.dataset.accessory});say("Accesorio actualizado.");}));
 document.getElementById("punch").onclick=()=>send({type:"punch"});
 document.getElementById("coconut").onclick=()=>send({type:"throw_coconut",dx:lastDir.x,dy:lastDir.y});
 document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListener("click",()=>send({type:"emote",emote:button.dataset.emote})));
@@ -203,8 +205,12 @@ function drawPlayer(p,isMe,time){
  ctx.beginPath();ctx.moveTo(-12,-2);ctx.lineTo(-19-phase*3,7);ctx.moveTo(12,-2);ctx.lineTo(19+phase*3,7);ctx.stroke();
  ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.ellipse(0,1,15,18,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#f5c99a";ctx.beginPath();ctx.arc(0,-13,12,0,Math.PI*2);ctx.fill();
+ const accessory=p.accessory||(isMe?me.accessory:"none");
+ if(accessory==="cap"){ctx.fillStyle="#d95743";ctx.beginPath();ctx.arc(0,-19,12,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-14,-19,28,4);}
+ if(accessory==="crown"){ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.moveTo(-12,-22);ctx.lineTo(-10,-35);ctx.lineTo(-3,-27);ctx.lineTo(0,-38);ctx.lineTo(4,-27);ctx.lineTo(11,-35);ctx.lineTo(12,-22);ctx.closePath();ctx.fill();}
  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-15,4,0,Math.PI*2);ctx.arc(5,-15,4,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-15,2,0,Math.PI*2);ctx.arc(5,-15,2,0,Math.PI*2);ctx.fill();
+ if(accessory==="glasses"){ctx.strokeStyle="#18364b";ctx.lineWidth=2.5;ctx.strokeRect(-11,-19,9,7);ctx.strokeRect(2,-19,9,7);ctx.beginPath();ctx.moveTo(-2,-16);ctx.lineTo(2,-16);ctx.stroke();}
  ctx.strokeStyle="#70402f";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-10,4,.15,Math.PI-.15);ctx.stroke();
  ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-32);
  const emote=isMe?(localEmoteUntil>time?localEmote:""):(p.emoteUntil>time?p.emote:"");
