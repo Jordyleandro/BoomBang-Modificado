@@ -37,7 +37,7 @@ Este es un prototipo inicial, no un juego completo ni un servidor listo para pro
 
 GitHub Actions incluye una comprobación automática de instalación de dependencias y sintaxis del servidor en esta rama.
 
-La APK actual todavía carga el cliente web externo. No se cambia ese destino hasta tener el servidor desplegado y probado, para no dejar la APK sin juego.
+La APK de esta rama carga el cliente independiente incluido en `app/src/main/assets/index.html`. La dirección del servidor se configura desde el propio juego al abrir la aplicación.
 
 - Acciones de sala: golpes caricaturescos a corta distancia y lanzamiento de cocos con enfriamiento y empujón temporal; disponibles solo en salas públicas.
 
@@ -58,8 +58,7 @@ La APK de esta rama ya está preparada para abrir el cliente independiente desde
 
 1. En Render, crea un servicio nuevo usando **Blueprint** y conecta este repositorio con la rama `opcion-c-servidor-propio`. Render leerá `render.yaml` y creará el servidor Node.js.
 2. Espera a que el servicio quede publicado y comprueba que la ruta `/health` responda con `{"ok":true,...}`.
-3. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y crea la variable de repositorio `GAME_SERVER_URL` con la dirección HTTPS pública de Render (sin añadir `/ws` ni `/health`).
-4. En **Actions → APK Isla BB - Opcion C**, ejecuta **Run workflow** en la rama `opcion-c-servidor-propio`.
-5. Cuando termine en verde, abre esa ejecución, entra en **Artifacts** y descarga `Isla-BB-Opcion-C-debug`. Dentro del ZIP estará `app-debug.apk`.
+3. Abre la APK y escribe la dirección HTTPS pública de Render en el campo **Servidor HTTPS (Render)**. No añadas `/ws` ni `/health`; la aplicación añade `/ws` automáticamente.
+4. Pulsa **Entrar a la sala**. La dirección se guarda localmente para la próxima apertura.
 
-La compilación se detiene deliberadamente si falta `GAME_SERVER_URL` o no usa HTTPS, para no generar una APK que parezca lista pero no pueda conectarse al servidor. El servidor gratuito puede entrar en reposo y tardar unos segundos en despertar. La prueba multijugador real requiere dos dispositivos conectados al mismo servidor.
+La APK se puede compilar sin tener el servidor desplegado, pero no podrá conectarse hasta que introduzcas la URL HTTPS del servicio. El servidor gratuito puede entrar en reposo y tardar unos segundos en despertar. La prueba multijugador real requiere dos dispositivos conectados al mismo servidor.
