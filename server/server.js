@@ -87,6 +87,8 @@ wss.on("connection", (socket) => {
   socket.x = 400;
   socket.y = 300;
   socket.coins = 0;
+  socket.characters = [{ id: "lumi-" + socket.playerId, name: "Lumi", kind: "lumi" }];
+  socket.displaySlots = [null, null, null];
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   send(socket, { type: "welcome", playerId: socket.playerId });
 
@@ -106,7 +108,7 @@ wss.on("connection", (socket) => {
       const room = rooms.get(roomName);
       const existing = Array.from(room, publicPlayer);
       room.add(socket);
-      send(socket, { type: "joined", room: requestedRoom, players: existing, coins: requestedRoom === "home" ? [] : ensureCoins(roomName), wallet: socket.coins });
+      send(socket, { type: "joined", room: requestedRoom, players: existing, coins: requestedRoom === "home" ? [] : ensureCoins(roomName), wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots });
       broadcast(roomName, { type: "player_joined", player: publicPlayer(socket) }, socket);
       return;
     }
@@ -140,6 +142,26 @@ wss.on("connection", (socket) => {
         coinTimers.delete(timerKey);
       }, 8000);
       coinTimers.set(timerKey, timer);
+      return;
+    }
+    if (message.type === "place_character") {
+      if (socket.roomLabel !== "home") return send(socket, { type: "error", code: "only_in_home" });
+      const slot = Number(message.slot);
+      const characterId = typeof message.characterId === "string" ? message.characterId : "";
+      if (!Number.isInteger(slot) || slot < 0 || slot > 2) return send(socket, { type: "error", code: "invalid_slot" });
+      const character = socket.characters.find(item => item.id === characterId);
+      if (!character) return send(socket, { type: "error", code: "character_not_owned" });
+      if (socket.displaySlots[slot]) return send(socket, { type: "error", code: "slot_occupied" });
+      socket.displaySlots[slot] = character.id;
+      send(socket, { type: "home_state", characters: socket.characters, displaySlots: socket.displaySlots });
+      return;
+    }
+    if (message.type === "remove_character") {
+      if (socket.roomLabel !== "home") return send(socket, { type: "error", code: "only_in_home" });
+      const slot = Number(message.slot);
+      if (!Number.isInteger(slot) || slot < 0 || slot > 2) return send(socket, { type: "error", code: "invalid_slot" });
+      socket.displaySlots[slot] = null;
+      send(socket, { type: "home_state", characters: socket.characters, displaySlots: socket.displaySlots });
       return;
     }
     if (message.type === "say") {
