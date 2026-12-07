@@ -171,13 +171,28 @@ function drawIsland(){
  ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("PLAZA DE LA ISLA",400,35);
 }
 function drawCoin(c){const p=project(c.x,c.y);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}
-function drawPlayer(p,isMe){
- const q=project(p.x,p.y);ctx.save();ctx.translate(q.x,q.y);
+const avatarMotion=new Map();
+function drawPlayer(p,isMe,time){
+ const q=project(p.x,p.y),key=isMe?"self":p.id;
+ let motion=avatarMotion.get(key);
+ if(!motion)motion={x:p.x,y:p.y,phase:0,face:1,moving:false};
+ const dx=p.x-motion.x,dy=p.y-motion.y,travel=Math.hypot(dx,dy);
+ motion.moving=travel>.25;
+ if(motion.moving){motion.phase+=.42;if(Math.abs(dx)>.15)motion.face=dx>=0?1:-1;}
+ else motion.phase*=.82;
+ motion.x=p.x;motion.y=p.y;avatarMotion.set(key,motion);
+ const swing=motion.moving?Math.sin(motion.phase)*4:0,bob=motion.moving?Math.abs(Math.sin(motion.phase))*2:Math.sin(time/500+q.x)*.8;
+ ctx.save();ctx.translate(q.x,q.y+bob);
  ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,17,17,7,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#6a4934";ctx.lineWidth=5;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(-5,10);ctx.lineTo(-6-swing,17);ctx.moveTo(5,10);ctx.lineTo(6+swing,17);ctx.stroke();
+ ctx.strokeStyle=p.color||"#ffca55";ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(-11,-1);ctx.lineTo(-16+swing,-1);ctx.moveTo(11,-1);ctx.lineTo(16-swing,-1);ctx.stroke();
  ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.ellipse(0,0,15,19,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-4,4,0,Math.PI*2);ctx.arc(5,-4,4,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-4,2,0,Math.PI*2);ctx.arc(5,-4,2,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-25);
+ ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5+motion.face,-4,2,0,Math.PI*2);ctx.arc(5+motion.face,-4,2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#68452f";ctx.beginPath();ctx.arc(-3,-16,6,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-27);
  ctx.restore();
 }
 function drawActions(time){
