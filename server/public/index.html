@@ -35,7 +35,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <div class="layout">
  <section class="card">
   <canvas id="stage" width="800" height="600" aria-label="Escenario de juego"></canvas>
-  <div id="actions"><button id="punch" type="button">👊 Golpear</button><button id="coconut" type="button">🥥 Tirar coco</button></div>
+  <div id="actions"><button id="punch" type="button">👊 Golpear</button><button id="coconut" type="button">🥥 Tirar coco</button><button data-emote="wave" type="button">👋 Saludar</button><button data-emote="laugh" type="button">😂 Reír</button><button data-emote="heart" type="button">💖 Corazón</button></div>
   <div id="controls">
    <span class="empty"></span><button data-dir="up">▲</button><span class="empty"></span>
    <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
@@ -54,7 +54,7 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[];
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[],localEmote="",localEmoteUntil=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
@@ -84,6 +84,7 @@ function connect(){
   if(m.type==="player_joined"){setRemotePlayer(m.player);say(m.player.name+" entró.");updateCount()}
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
   if(m.type==="player_moved")setRemotePlayer(m.player);
+  if(m.type==="emote"){if(m.playerId===myId){localEmote=m.emote;localEmoteUntil=performance.now()+1800;}else{const p=roomPlayers.get(m.playerId);if(p){p.emote=m.emote;p.emoteUntil=performance.now()+1800;}}}
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
   if(m.type==="coconut_thrown")projectiles.push({...m.projectile,started:performance.now()});
@@ -104,6 +105,7 @@ function connect(){
 document.getElementById("connect").onclick=connect;
 document.getElementById("punch").onclick=()=>send({type:"punch"});
 document.getElementById("coconut").onclick=()=>send({type:"throw_coconut",dx:lastDir.x,dy:lastDir.y});
+document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListener("click",()=>send({type:"emote",emote:button.dataset.emote})));
 document.getElementById("buyNubi").onclick=()=>send({type:"buy_character"});
 document.getElementById("goHome").onclick=()=>{roomInput.value="home";connect()};
 document.getElementById("goPlaza").onclick=()=>{roomInput.value="plaza";connect()};
@@ -193,6 +195,9 @@ function drawPlayer(p,isMe,time){
  ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-15,2,0,Math.PI*2);ctx.arc(5,-15,2,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#70402f";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-10,4,.15,Math.PI-.15);ctx.stroke();
  ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-32);
+ const emote=isMe?(localEmoteUntil>time?localEmote:""):(p.emoteUntil>time?p.emote:"");
+ const emoteGlyph={wave:"👋",laugh:"😂",heart:"💖"}[emote];
+ if(emoteGlyph){ctx.font="27px system-ui";ctx.fillText(emoteGlyph,0,-55);}
  ctx.restore();
 }
 function drawActions(time){
