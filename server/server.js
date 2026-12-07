@@ -89,6 +89,8 @@ wss.on("connection", (socket) => {
   socket.coins = 0;
   socket.characters = [{ id: "lumi-" + socket.playerId, name: "Lumi", kind: "lumi" }];
   socket.displaySlots = [null, null, null];
+  socket.lastPunchAt = 0;
+  socket.lastCoconutAt = 0;
   socket.color = ["#ffca55", "#70d6ff", "#c7f464", "#ff91b8"][Math.floor(Math.random() * 4)];
   send(socket, { type: "welcome", playerId: socket.playerId });
 
@@ -142,6 +144,62 @@ wss.on("connection", (socket) => {
         coinTimers.delete(timerKey);
       }, 8000);
       coinTimers.set(timerKey, timer);
+      return;
+    }
+    if (message.type === "punch") {
+      if (!socket.roomName || socket.roomLabel === "home") return;
+      const now = Date.now();
+      if (now - socket.lastPunchAt < 650) return;
+      socket.lastPunchAt = now;
+      const room = rooms.get(socket.roomName);
+      let target = null;
+      for (const other of room || []) {
+        if (other === socket) continue;
+        const distance = Math.hypot(other.x - socket.x, other.y - socket.y);
+        if (distance <= 54 && (!target || distance < target.distance)) target = { socket: other, distance };
+      }
+      broadcast(socket.roomName, { type: "punch_action", playerId: socket.playerId, x: socket.x, y: socket.y });
+      if (target) {
+        const dx = target.socket.x - socket.x, dy = target.socket.y - socket.y;
+        const length = Math.hypot(dx, dy) || 1;
+        target.socket.x = Math.max(24, Math.min(776, target.socket.x + dx / length * 34));
+        target.socket.y = Math.max(24, Math.min(576, target.socket.y + dy / length * 34));
+        send(target.socket, { type: "player_hit", x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "bump" });
+        broadcast(socket.roomName, { type: "player_moved", player: publicPlayer(target.socket) }, target.socket);
+      }
+      return;
+    }
+    if (message.type === "throw_coconut") {
+      if (!socket.roomName || socket.roomLabel === "home") return;
+      const now = Date.now();
+      if (now - socket.lastCoconutAt < 1500) return;
+      socket.lastCoconutAt = now;
+      let dx = Number(message.dx), dy = Number(message.dy);
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      const length = Math.hypot(dx, dy);
+      if (length < 0.5 || length > 1.5) return;
+      dx /= length; dy /= length;
+      const projectile = { id: randomUUID(), x: socket.x, y: socket.y, endX: Math.max(24, Math.min(776, socket.x + dx * 150)), endY: Math.max(24, Math.min(576, socket.y + dy * 150)) };
+      broadcast(socket.roomName, { type: "coconut_thrown", playerId: socket.playerId, projectile });
+      const roomName = socket.roomName;
+      setTimeout(() => {
+        const room = rooms.get(roomName);
+        if (!room) return;
+        let target = null;
+        for (const other of room) {
+          if (other === socket) continue;
+          const distance = Math.hypot(other.x - projectile.endX, other.y - projectile.endY);
+          if (distance <= 34 && (!target || distance < target.distance)) target = { socket: other, distance };
+        }
+        if (target) {
+          const vx = target.socket.x - projectile.x, vy = target.socket.y - projectile.y;
+          const vlen = Math.hypot(vx, vy) || 1;
+          target.socket.x = Math.max(24, Math.min(776, target.socket.x + vx / vlen * 48));
+          target.socket.y = Math.max(24, Math.min(576, target.socket.y + vy / vlen * 48));
+          send(target.socket, { type: "player_hit", x: target.socket.x, y: target.socket.y, by: socket.playerId, effect: "coconut" });
+          broadcast(roomName, { type: "player_moved", player: publicPlayer(target.socket) }, target.socket);
+        }
+      }, 450);
       return;
     }
     if (message.type === "buy_character") {
