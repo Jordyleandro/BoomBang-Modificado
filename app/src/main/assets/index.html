@@ -52,6 +52,13 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 .music-close{background:#73333b!important;border-color:#ff9da5!important}
 #musicPlayer .music-small{font-size:12px;color:#bfeaff}
 #musicPlayer[hidden],#radioTab[hidden],#localTab[hidden]{display:none}
+
+#diagnostics{display:none;position:fixed;z-index:40;inset:7vh 5vw;padding:18px;overflow:auto;border:2px solid #78cfff;border-radius:18px;background:linear-gradient(160deg,#07385b,#001a32);color:#fff;box-shadow:0 12px 40px #000b}
+#diagnostics.open{display:block}
+#diagnostics h2{margin:0 0 12px;font-size:20px}
+#diagnostics p{padding:10px;margin:8px 0;border:1px solid #397da3;border-radius:10px;background:#ffffff0d;overflow-wrap:anywhere;font-size:13px}
+#diagnostics button{min-height:44px;padding:9px 12px;border:1px solid #78cfff;border-radius:10px;background:#075887;color:white;font-weight:700}
+#diagnostics .diag-good{color:#91e5bd}#diagnostics .diag-warn{color:#ffd58a}
 </style>
 </head>
 <body>
@@ -70,6 +77,7 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
 <div id="panel">
 <small>AJUSTES DE LA APLICACIÓN</small>
 <button id="playerOpen">🎧 Radio y mi música</button>
+<button id="diagnosticsOpen">🛠 Diagnóstico y compatibilidad</button>
 <button id="reload">↻ Recargar BoomBang</button>
 <button id="language">🌐 Cambiar idioma</button>
 <button id="theme">◐ Cambiar tema</button>
@@ -111,11 +119,21 @@ button{font:700 15px system-ui;cursor:pointer;touch-action:manipulation; -webkit
  <input id="musicVolume" type="range" min="0" max="100" value="80">
  <audio id="audioPlayer" preload="none"></audio>
 </section>
+<section id="diagnostics" aria-label="Diagnóstico de compatibilidad">
+ <h2>🛠 Diagnóstico de BoomBang</h2>
+ <p id="diagInternet">Internet: comprobando…</p>
+ <p id="diagServer">Recursos de BoomBang: comprobando…</p>
+ <p id="diagClient">Cliente del juego: aún no iniciado.</p>
+ <p id="diagBrowser">Motor Android: consultando…</p>
+ <p class="music-small">Este diagnóstico solo comprueba conectividad y compatibilidad básica. No accede a cuentas, contraseñas ni al contenido interno del juego.</p>
+ <button id="diagRetry">↻ Volver a comprobar</button>
+ <button id="diagClose">Cerrar</button>
+</section>
 <script>
 (function(){
 const $=id=>document.getElementById(id), iframe=$('client'), splash=$('splash'), choose=$('choose'), load=$('load'), offline=$('offline'), tools=$('tools'), toggle=$('toggle'), panel=$('panel'), sizeButton=$('size');
 const langKey='bb.appLang'; let moved=false,start=null;
-const music=$('musicPlayer'), audio=$('audioPlayer'), files=$('audioFiles');
+const music=$('musicPlayer'), audio=$('audioPlayer'), files=$('audioFiles');\nlet gameFrameLoaded=false;\nfunction runDiagnostics(){\n $('diagInternet').textContent='Internet: '+(navigator.onLine?'disponible':'sin conexión');\n $('diagBrowser').textContent='Motor Android: '+navigator.userAgent;\n $('diagClient').textContent='Cliente del juego: '+(gameFrameLoaded?'el marco del juego respondió al evento de carga':'esperando que el juego termine de cargar');\n const probe=new Image();probe.onload=()=>{$('diagServer').textContent='Recursos de BoomBang: accesibles';$('diagServer').className='diag-good'};probe.onerror=()=>{$('diagServer').textContent='Recursos de BoomBang: no se pudieron comprobar';$('diagServer').className='diag-warn'};probe.src='https://static.boombang.tv/resources/favicon/favicon-32x32.png?diag='+Date.now();\n}\n$('diagnosticsOpen').onclick=()=>{$('diagnostics').classList.add('open');panel.classList.remove('open');runDiagnostics()};\n$('diagClose').onclick=()=>$('diagnostics').classList.remove('open');\n$('diagRetry').onclick=runDiagnostics;
 let tracks=[],trackIndex=-1,trackUrls=[];
 function showMusicTab(tab){
  $('radioTab').hidden=tab!=='radio';$('localTab').hidden=tab!=='local';
@@ -164,7 +182,7 @@ const savedColor=localStorage.getItem('bb.toolsColor');colorIndex=Math.max(0,col
 const savedSize=localStorage.getItem('bb.toolsSize');sizeIndex=Math.max(0,sizes.indexOf(savedSize));if(sizeIndex>0)tools.classList.add(sizes[sizeIndex]);sizeButton.textContent='↕ Tamaño del menú: '+(sizeIndex===1?'pequeño':sizeIndex===2?'grande':'normal');
 const p=JSON.parse(localStorage.getItem('bb.toolsPosition')||'null');if(p){tools.style.left=Math.max(8,Math.min(innerWidth-60,p.left))+'px';tools.style.top=Math.max(8,Math.min(innerHeight-60,p.top))+'px';tools.style.right='auto'}
 }catch(e){}
-function launch(lang){lang=lang==='en'?'en':'es';try{localStorage.setItem(langKey,lang)}catch(e){};document.documentElement.lang=lang;choose.style.display='none';offline.style.display='none';load.style.display='block';splash.style.display='flex';iframe.style.display='none';iframe.onload=()=>{splash.style.display='none';iframe.style.display='block'};iframe.src='https://static.boombang.tv/betahtml5/index.html?app=1&lang='+lang}
+function launch(lang){lang=lang==='en'?'en':'es';try{localStorage.setItem(langKey,lang)}catch(e){};document.documentElement.lang=lang;choose.style.display='none';offline.style.display='none';load.style.display='block';splash.style.display='flex';iframe.style.display='none';iframe.onload=()=>{gameFrameLoaded=true;splash.style.display='none';iframe.style.display='block'};iframe.src='https://static.boombang.tv/betahtml5/index.html?app=1&lang='+lang}
 function startApp(){let saved=null;try{saved=localStorage.getItem(langKey)}catch(e){};if(saved==='es'||saved==='en')launch(saved);else{load.style.display='none';choose.style.display='block'}}
 function check(){if(!navigator.onLine){choose.style.display='none';load.style.display='none';offline.style.display='block';return}fetch('https://static.boombang.tv/resources/favicon/favicon-32x32.png?cb='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(startApp).catch(()=>{choose.style.display='none';load.style.display='none';offline.style.display='block'})}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>launch(b.dataset.lang)));
