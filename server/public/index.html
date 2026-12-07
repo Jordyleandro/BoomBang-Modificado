@@ -18,7 +18,7 @@ input{background:#0c2d46;color:white;min-width:0;flex:1}
 button{background:#1475a5;color:white;font-weight:700}
 #controls{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:10px auto}
 #controls button{height:48px;font-size:20px;touch-action:none}
-#controls .empty{visibility:hidden}
+#controls .empty{visibility:hidden}\n#actions{display:flex;gap:10px;justify-content:center;margin:8px auto;flex-wrap:wrap}#actions button{min-width:130px;height:46px;background:#a34b35;border-color:#f0a16c}#actions button:active{transform:scale(.96)}
 #chatLog{height:110px;overflow:auto;background:#0b2c43;border-radius:10px;padding:8px;font-size:13px}
 .note{font-size:12px;color:#c2e5f5}
 @media(min-width:700px){.layout{display:grid;grid-template-columns:2fr 1fr;gap:12px}.layout>section{min-width:0}}
@@ -52,7 +52,7 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,characters=[],displaySlots=[null,null,null],me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0,lastDir={x:1,y:0},projectiles=[],effects=[];
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
@@ -79,6 +79,9 @@ function connect(){
   if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
+  if(m.type==="coconut_thrown")projectiles.push({...m.projectile,started:performance.now()});
+  if(m.type==="punch_action")effects.push({x:m.x,y:m.y,kind:"punch",started:performance.now()});
+  if(m.type==="player_hit"){me.x=m.x;me.y=m.y;effects.push({x:m.x,y:m.y,kind:m.effect||"bump",started:performance.now()});say(m.effect==="coconut"?"¡Te llegó un coco!":"¡Recibiste un empujón!");}
   if(m.type==="home_state"){characters=m.characters||characters;displaySlots=m.displaySlots||[null,null,null];say("Tu parcela se actualizó.");}
   if(m.type==="purchase_result"){
    wallet=Number(m.wallet)||0;updateWallet();
@@ -92,6 +95,8 @@ function connect(){
  ws.onerror=()=>{status.textContent="Error de conexión"};
 }
 document.getElementById("connect").onclick=connect;
+document.getElementById("punch").onclick=()=>send({type:"punch"});
+document.getElementById("coconut").onclick=()=>send({type:"throw_coconut",dx:lastDir.x,dy:lastDir.y});
 document.getElementById("buyNubi").onclick=()=>send({type:"buy_character"});
 document.getElementById("goHome").onclick=()=>{roomInput.value="home";connect()};
 document.getElementById("goPlaza").onclick=()=>{roomInput.value="plaza";connect()};
@@ -166,9 +171,23 @@ function drawPlayer(p,isMe){
  ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-25);
  ctx.restore();
 }
+function drawActions(time){
+ projectiles=projectiles.filter(p=>time-p.started<520);
+ for(const p of projectiles){
+  const t=Math.min(1,(time-p.started)/450),x=p.x+(p.endX-p.x)*t,y=p.y+(p.endY-p.y)*t;
+  ctx.font="24px system-ui";ctx.textAlign="center";ctx.fillText("🥥",x,y);
+ }
+ effects=effects.filter(e=>time-e.started<420);
+ for(const e of effects){
+  const age=time-e.started,alpha=1-age/420;
+  ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=e.kind==="punch"?"#fff3a0":"#ffffff";ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(e.x,e.y-5,18+age*.055,0,Math.PI*2);ctx.stroke();
+  ctx.font="bold 24px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="punch"?"✦":"💫",e.x+24,e.y-24-age*.025);ctx.restore();
+ }
+}
 function frame(time){
  let dx=0,dy=0;keys.forEach(k=>{dx+=dirs[k][0];dy+=dirs[k][1]});
- if(dx||dy){const length=Math.hypot(dx,dy)||1;me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
+ if(dx||dy){const length=Math.hypot(dx,dy)||1;lastDir={x:dx/length,y:dy/length};me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
   if(time-lastSend>55){send({type:"move",x:me.x,y:me.y});lastSend=time}
  }
  if(currentRoom==="home")drawHome();else{drawIsland();coins.forEach(drawCoin)}roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);
