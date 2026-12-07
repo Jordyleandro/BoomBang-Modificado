@@ -33,9 +33,15 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         applyImmersiveMode()
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        )
 
         webView = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(0, 42, 93))
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            overScrollMode = View.OVER_SCROLL_NEVER
             webViewClient = WebViewClient()
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(
@@ -74,6 +80,8 @@ class MainActivity : Activity() {
                 displayZoomControls = false
                 loadWithOverviewMode = true
                 useWideViewPort = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+                loadsImagesAutomatically = true
             }
         }
         CookieManager.getInstance().apply {
