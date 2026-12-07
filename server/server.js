@@ -216,11 +216,14 @@ wss.on("connection", (socket) => {
       return;
     }
     if (message.type === "buy_character") {
-      const price = 5;
-      if (socket.coins < price) return send(socket, { type: "purchase_result", ok: false, code: "not_enough_coins", wallet: socket.coins });
-      if (socket.characters.some(item => item.kind === "nubi")) return send(socket, { type: "purchase_result", ok: false, code: "already_owned", wallet: socket.coins });
-      socket.coins -= price;
-      socket.characters.push({ id: "nubi-" + socket.playerId, name: "Nubi", kind: "nubi" });
+      const catalog = { nubi: { name: "Nubi", price: 5 }, pipo: { name: "Pipo", price: 8 } };
+      const kind = typeof message.kind === "string" ? message.kind : "nubi";
+      const item = catalog[kind];
+      if (!item) return send(socket, { type: "purchase_result", ok: false, code: "unknown_character", wallet: socket.coins });
+      if (socket.characters.some(character => character.kind === kind)) return send(socket, { type: "purchase_result", ok: false, code: "already_owned", wallet: socket.coins });
+      if (socket.coins < item.price) return send(socket, { type: "purchase_result", ok: false, code: "not_enough_coins", wallet: socket.coins });
+      socket.coins -= item.price;
+      socket.characters.push({ id: kind + "-" + socket.playerId, name: item.name, kind });
       send(socket, { type: "purchase_result", ok: true, wallet: socket.coins, characters: socket.characters, displaySlots: socket.displaySlots });
       return;
     }
