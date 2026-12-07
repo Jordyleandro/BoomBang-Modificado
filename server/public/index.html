@@ -18,7 +18,8 @@ input{background:#0c2d46;color:white;min-width:0;flex:1}
 button{background:#1475a5;color:white;font-weight:700}
 #controls{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:10px auto}
 #controls button{height:48px;font-size:20px;touch-action:none}
-#controls .empty{visibility:hidden}\n#actions{display:flex;gap:10px;justify-content:center;margin:8px auto;flex-wrap:wrap}#actions button{min-width:130px;height:46px;background:#a34b35;border-color:#f0a16c}#actions button:active{transform:scale(.96)}
+#controls .empty{visibility:hidden}
+#actions{display:flex;gap:10px;justify-content:center;margin:8px auto;flex-wrap:wrap}#actions button{min-width:130px;height:46px;background:#a34b35;border-color:#f0a16c}#actions button:active{transform:scale(.96)}
 #chatLog{height:110px;overflow:auto;background:#0b2c43;border-radius:10px;padding:8px;font-size:13px}
 .note{font-size:12px;color:#c2e5f5}
 @media(min-width:700px){.layout{display:grid;grid-template-columns:2fr 1fr;gap:12px}.layout>section{min-width:0}}
@@ -58,6 +59,11 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
 function updateWallet(){document.getElementById("wallet").textContent=String(wallet)}
+function setRemotePlayer(player){
+ const previous=roomPlayers.get(player.id);
+ player.movingUntil=previous&&(previous.x!==player.x||previous.y!==player.y)?performance.now()+180:(previous?.movingUntil||0);
+ roomPlayers.set(player.id,player);
+}
 function send(data){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
 function connect(){
  const room=roomInput.value.trim();if(!/^(home|[a-zA-Z0-9_-]{1,32})$/.test(room)){say("Nombre de sala no válido.");return}
@@ -75,9 +81,9 @@ function connect(){
    me.x=400;me.y=300;status.textContent="Conectado · "+(currentRoom==="home"?"mi parcela":"sala "+currentRoom);
    say(m.room==="home"?"Entraste a tu parcela personal.":"Entraste a la sala "+m.room);updateCount();
   }
-  if(m.type==="player_joined"){roomPlayers.set(m.player.id,m.player);say(m.player.name+" entró.");updateCount()}
+  if(m.type==="player_joined"){setRemotePlayer(m.player);say(m.player.name+" entró.");updateCount()}
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
-  if(m.type==="player_moved")roomPlayers.set(m.player.id,m.player);
+  if(m.type==="player_moved")setRemotePlayer(m.player);
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
   if(m.type==="coconut_thrown")projectiles.push({...m.projectile,started:performance.now()});
@@ -173,26 +179,20 @@ function drawIsland(){
 function drawCoin(c){const p=project(c.x,c.y);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#8a5a12";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffd84d";ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9b6810";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("$",0,4);ctx.restore()}
 const avatarMotion=new Map();
 function drawPlayer(p,isMe,time){
- const q=project(p.x,p.y),key=isMe?"self":p.id;
- let motion=avatarMotion.get(key);
- if(!motion)motion={x:p.x,y:p.y,phase:0,face:1,moving:false};
- const dx=p.x-motion.x,dy=p.y-motion.y,travel=Math.hypot(dx,dy);
- motion.moving=travel>.25;
- if(motion.moving){motion.phase+=.42;if(Math.abs(dx)>.15)motion.face=dx>=0?1:-1;}
- else motion.phase*=.82;
- motion.x=p.x;motion.y=p.y;avatarMotion.set(key,motion);
- const swing=motion.moving?Math.sin(motion.phase)*4:0,bob=motion.moving?Math.abs(Math.sin(motion.phase))*2:Math.sin(time/500+q.x)*.8;
- ctx.save();ctx.translate(q.x,q.y+bob);
- ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,17,17,7,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#6a4934";ctx.lineWidth=5;ctx.lineCap="round";
- ctx.beginPath();ctx.moveTo(-5,10);ctx.lineTo(-6-swing,17);ctx.moveTo(5,10);ctx.lineTo(6+swing,17);ctx.stroke();
- ctx.strokeStyle=p.color||"#ffca55";ctx.lineWidth=6;
- ctx.beginPath();ctx.moveTo(-11,-1);ctx.lineTo(-16+swing,-1);ctx.moveTo(11,-1);ctx.lineTo(16-swing,-1);ctx.stroke();
- ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.ellipse(0,0,15,19,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-4,4,0,Math.PI*2);ctx.arc(5,-4,4,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5+motion.face,-4,2,0,Math.PI*2);ctx.arc(5+motion.face,-4,2,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#68452f";ctx.beginPath();ctx.arc(-3,-16,6,Math.PI,Math.PI*2);ctx.fill();
- ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-27);
+ const q=project(p.x,p.y),moving=isMe?keys.size>0:(p.movingUntil||0)>time;
+ const phase=moving?Math.sin(time/65):0,bob=moving?Math.abs(phase)*2:0;
+ ctx.save();ctx.translate(q.x,q.y-bob);
+ ctx.fillStyle="#18384b55";ctx.beginPath();ctx.ellipse(0,18+bob,18,7,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#704a35";ctx.lineWidth=5;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(-7,9);ctx.lineTo(-9+phase*3,18);ctx.moveTo(7,9);ctx.lineTo(9-phase*3,18);ctx.stroke();
+ ctx.strokeStyle=p.color||"#ffca55";ctx.lineWidth=7;
+ ctx.beginPath();ctx.moveTo(-12,-2);ctx.lineTo(-19-phase*3,7);ctx.moveTo(12,-2);ctx.lineTo(19+phase*3,7);ctx.stroke();
+ ctx.fillStyle=p.color||"#ffca55";ctx.beginPath();ctx.ellipse(0,1,15,18,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f5c99a";ctx.beginPath();ctx.arc(0,-13,12,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5,-15,4,0,Math.PI*2);ctx.arc(5,-15,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#17364b";ctx.beginPath();ctx.arc(-5,-15,2,0,Math.PI*2);ctx.arc(5,-15,2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#70402f";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-10,4,.15,Math.PI-.15);ctx.stroke();
+ ctx.fillStyle="#14344b";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(isMe?"Tú":(p.name||"Jugador"),0,-32);
  ctx.restore();
 }
 function drawActions(time){
