@@ -107,6 +107,16 @@ function drawHome(){
  ctx.fillStyle="#ffe8b5";ctx.fillRect(365,275,70,115);ctx.fillStyle="#8dd7f0";ctx.fillRect(300,220,55,55);ctx.fillRect(445,220,55,55);
  ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.textAlign="center";ctx.fillText("MI PARCELA",400,45);
  ctx.fillStyle="#426b38";ctx.font="16px system-ui";ctx.fillText("Tu espacio personal",400,455);
+ // Tres pedestales reservados para exhibir personajes coleccionables.
+ [190,400,610].forEach((x,index)=>{
+  ctx.fillStyle="#b7a078";ctx.beginPath();ctx.ellipse(x,500,62,18,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d8bd83";ctx.fillRect(x-48,465,96,35);
+  ctx.fillStyle="#f3dfaa";ctx.fillRect(x-54,458,108,12);
+  ctx.fillStyle="#75502e";ctx.font="bold 13px system-ui";ctx.fillText("ESPACIO "+(index+1),x,530);
+  ctx.fillStyle="#9a8158";ctx.beginPath();ctx.arc(x,440,17,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff4d0";ctx.font="11px system-ui";ctx.fillText("VACÍO",x,444);
+ });
+ ctx.fillStyle="#426b38";ctx.font="13px system-ui";ctx.fillText("Pronto podrás colocar aquí tus personajes",400,565);
 }
 function drawIsland(){
  ctx.clearRect(0,0,800,600);
