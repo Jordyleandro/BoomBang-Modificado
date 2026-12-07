@@ -49,3 +49,4 @@ La APK actual todavía carga el cliente web externo. No se cambia ese destino ha
 - Impactos de golpes y cocos sincronizados para toda la sala: cada jugador ve el empujón y el efecto visual en el avatar afectado.
 - Accesorios de avatar: gorra, corona y gafas, además de la opción sin accesorio; el servidor valida la selección y la comparte con toda la sala.
 - Control básico de velocidad de movimiento validado en el servidor para rechazar desplazamientos imposibles y mantener el juego más justo.
+- Acompañantes coleccionables: puedes elegir un personaje de tu inventario para que siga a tu avatar por las salas públicas; la selección y su aspecto se sincronizan con los demás jugadores.
