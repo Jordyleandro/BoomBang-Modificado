@@ -199,7 +199,7 @@ function frame(time){
  if(dx||dy){const length=Math.hypot(dx,dy)||1;lastDir={x:dx/length,y:dy/length};me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
   if(time-lastSend>55){send({type:"move",x:me.x,y:me.y});lastSend=time}
  }
- if(currentRoom==="home")drawHome();else{drawIsland();coins.forEach(drawCoin)}roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);if(currentRoom!=="home")drawActions(time);
+ if(currentRoom==="home")drawHome();else{drawIsland();coins.forEach(drawCoin);const visible=[...roomPlayers.values(),...(myId?[{...me,id:myId,name:"Tú"}]:[])].sort((a,b)=>a.y-b.y);visible.forEach(p=>drawPlayer(p,p.id===myId,time));}if(currentRoom!=="home")drawActions(time);
  if(currentRoom!=="home"&&ws&&ws.readyState===WebSocket.OPEN&&time-lastCollect>350){for(const c of coins.values()){if(Math.hypot(me.x-c.x,me.y-c.y)<30){send({type:"collect_coin",coinId:c.id});lastCollect=time;break}}}
  requestAnimationFrame(frame);
 }
