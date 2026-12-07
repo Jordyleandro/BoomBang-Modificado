@@ -1,28 +1,21 @@
-# Isla BB — Opción C (servidor propio)
+# Isla BB — Opción C
 
-Esta rama contiene un juego social independiente inspirado en los juegos clásicos de salas y avatares. No modifica la rama estable de BoomBang Modificado ni se conecta al servidor original.
+Esta rama contiene el prototipo de un juego social independiente con su propio cliente Android, cliente web y servidor multijugador. La rama estable original de BoomBang Modificado no se modifica.
 
-## Estado del proyecto
-- Cliente web independiente con salas, movimiento, chat, monedas, personajes, accesorios, acompañantes y parcela personal.
-- Servidor Node.js con WebSocket y validación básica de acciones.
-- Aplicación Android de prueba que incluye el cliente del juego dentro de la APK.
-- La APK permite introducir la dirección HTTPS del servidor propio; se guarda en el teléfono para próximas aperturas.
+## Probar en Android
+1. Abre **Actions → APK Isla BB - Opcion C**.
+2. Descarga el artefacto `Isla-BB-Opcion-C-debug` cuando la ejecución termine en verde.
+3. Instala `app-debug.apk` en Android.
+4. Para jugar en línea, primero despliega el servidor indicado en `render.yaml` (ver `server/README.md`).
+5. Abre Isla BB, introduce la URL HTTPS de tu servidor y pulsa **Entrar a la sala**.
 
-## Probar el cliente web
-El servidor se ejecuta desde la carpeta `server`:
-```bash
-npm install
-npm start
-``
-Abre la dirección del servidor en el navegador. Para conectarte desde otro dispositivo debe estar desplegado en un host accesible por HTTPS.
+## Funciones del prototipo
+- Isla 2D original con salas públicas temáticas y parcela personal.
+- Movimiento táctil y teclado, avatares personalizables y accesorios.
+- Chat, gestos, acompañantes y personajes coleccionables.
+- Monedas y tienda de personajes.
+- Acciones caricaturescas de juego: golpes y lanzamiento de cocos con empujones no gráficos.
+- Servidor WebSocket propio con validaciones básicas.
 
-## Generar la APK
-En GitHub abre **Actions → APK Isla BB - Opcion C**. La compilación publica el artefacto **Isla-BB-Opcion-C-debug** cuando termina correctamente.
-
-Al abrir la APK, escribe la URL HTTPS del servidor desplegado en el campo **Servidor HTTPS (Render)** y pulsa **Entrar a la sala**. La dirección se guarda localmente. La APK no trae un servidor alojado dentro del teléfono: el servidor debe estar desplegado y activo para jugar en línea.
-
-## Despliegue del servidor
-El archivo `render.yaml` describe un servicio Node en Render con comprobación `/health`. Debes crear/conectar el servicio en Render para obtener su URL pública HTTPS.
-
-## Alcance
-Es un prototipo independiente. Las salas, monedas y colecciones actuales son temporales y se reinician al desconectarse. Aún falta probar partidas reales entre varios teléfonos y completar persistencia, cuentas y moderación.
+## Estado
+Es una versión temprana de prueba. Las salas, monedas y colecciones todavía son temporales y se reinician al desconectarse o reiniciar el servidor. Falta probar partidas reales entre varios teléfonos y completar persistencia, cuentas y moderación. La APK no se conecta al servidor original de BoomBang.
