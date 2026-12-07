@@ -28,7 +28,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
 <main>
 <section class="card">
- <div class="row"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button></div>
+ <div class="row"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Volver a plaza</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p>
 </section>
 <div class="layout">
@@ -52,14 +52,14 @@ button{background:#1475a5;color:white;font-weight:700}
 const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
 const status=document.getElementById("status"),roomInput=document.getElementById("room");
 const chatLog=document.getElementById("chatLog"),playersLabel=document.getElementById("players");
-let ws=null,myId=null,roomPlayers=new Map(),coins=new Map(),wallet=0,me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
+let ws=null,myId=null,currentRoom="plaza",roomPlayers=new Map(),coins=new Map(),wallet=0,me={x:400,y:300,color:"#ffca55"},keys=new Set(),lastSend=0,lastCollect=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function say(line){const div=document.createElement("div");div.textContent=line;chatLog.appendChild(div);chatLog.scrollTop=chatLog.scrollHeight}
 function updateCount(){playersLabel.textContent="Jugadores: "+(roomPlayers.size+(myId?1:0))}
 function updateWallet(){document.getElementById("wallet").textContent=String(wallet)}
 function send(data){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
 function connect(){
- const room=roomInput.value.trim();if(!/^[a-zA-Z0-9_-]{1,32}$/.test(room)){say("Nombre de sala no válido.");return}
+ const room=roomInput.value.trim();if(!/^(home|[a-zA-Z0-9_-]{1,32})$/.test(room)){say("Nombre de sala no válido.");return}
  if(ws)ws.close();
  const scheme=location.protocol==="https:"?"wss:":"ws:";
  ws=new WebSocket(scheme+"//"+location.host+"/ws");
@@ -71,7 +71,7 @@ function connect(){
   if(m.type==="joined"){
    roomPlayers.clear();(m.players||[]).forEach(p=>roomPlayers.set(p.id,p));
    me.x=400;me.y=300;status.textContent="Conectado · sala "+m.room;
-   say("Entraste a la sala "+m.room);updateCount();
+   say(m.room==="home"?"Entraste a tu parcela personal.":"Entraste a la sala "+m.room);updateCount();
   }
   if(m.type==="player_joined"){roomPlayers.set(m.player.id,m.player);say(m.player.name+" entró.");updateCount()}
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
@@ -85,6 +85,8 @@ function connect(){
  ws.onerror=()=>{status.textContent="Error de conexión"};
 }
 document.getElementById("connect").onclick=connect;
+document.getElementById("goHome").onclick=()=>{roomInput.value="home";connect()};
+document.getElementById("goPlaza").onclick=()=>{roomInput.value="plaza";connect()};
 document.getElementById("chatForm").addEventListener("submit",e=>{
  e.preventDefault();const input=document.getElementById("chatInput"),text=input.value.trim();
  if(text){send({type:"say",text});input.value=""}
@@ -97,6 +99,14 @@ document.querySelectorAll("[data-dir]").forEach(button=>{
  const release=()=>keys.delete(dir);
  button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("lostpointercapture",release);
 });
+function drawHome(){
+ ctx.clearRect(0,0,800,600);ctx.fillStyle="#7dc9d0";ctx.fillRect(0,0,800,600);
+ ctx.fillStyle="#8bd17d";ctx.fillRect(35,35,730,530);ctx.fillStyle="#e8d39a";ctx.fillRect(65,65,670,470);
+ ctx.fillStyle="#c98b58";ctx.fillRect(270,170,260,220);ctx.fillStyle="#8b4d3b";ctx.beginPath();ctx.moveTo(245,180);ctx.lineTo(400,75);ctx.lineTo(555,180);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#ffe8b5";ctx.fillRect(365,275,70,115);ctx.fillStyle="#8dd7f0";ctx.fillRect(300,220,55,55);ctx.fillRect(445,220,55,55);
+ ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.textAlign="center";ctx.fillText("MI PARCELA",400,45);
+ ctx.fillStyle="#426b38";ctx.font="16px system-ui";ctx.fillText("Tu espacio personal",400,455);
+}
 function drawIsland(){
  ctx.clearRect(0,0,800,600);
  ctx.fillStyle="#63c9c2";ctx.fillRect(0,0,800,600);
@@ -121,8 +131,8 @@ function frame(time){
  if(dx||dy){const length=Math.hypot(dx,dy)||1;me.x=Math.max(24,Math.min(776,me.x+dx/length*3));me.y=Math.max(24,Math.min(576,me.y+dy/length*3));
   if(time-lastSend>55){send({type:"move",x:me.x,y:me.y});lastSend=time}
  }
- drawIsland();coins.forEach(drawCoin);roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);
- if(ws&&ws.readyState===WebSocket.OPEN&&time-lastCollect>350){for(const c of coins.values()){if(Math.hypot(me.x-c.x,me.y-c.y)<30){send({type:"collect_coin",coinId:c.id});lastCollect=time;break}}}
+ if(currentRoom==="home")drawHome();else{drawIsland();coins.forEach(drawCoin)}roomPlayers.forEach(p=>drawPlayer(p,false));if(myId)drawPlayer(me,true);
+ if(currentRoom!=="home"&&ws&&ws.readyState===WebSocket.OPEN&&time-lastCollect>350){for(const c of coins.values()){if(Math.hypot(me.x-c.x,me.y-c.y)<30){send({type:"collect_coin",coinId:c.id});lastCollect=time;break}}}
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
