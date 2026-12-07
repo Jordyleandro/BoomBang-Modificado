@@ -14,6 +14,7 @@ main{max-width:980px;margin:auto;padding:12px}
 #stage{width:100%;aspect-ratio:4/3;display:block;border-radius:12px;background:#5ac6c0;touch-action:none}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input,button{font:inherit;border-radius:10px;border:1px solid #6ca6c4;padding:10px}
+.style-picker{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.style-dot{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid #fff}.style-dot[aria-pressed="true"]{outline:3px solid #ffd84d;outline-offset:2px}
 input{background:#0c2d46;color:white;min-width:0;flex:1}
 button{background:#1475a5;color:white;font-weight:700}
 #controls{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:10px auto}
@@ -29,6 +30,7 @@ button{background:#1475a5;color:white;font-weight:700}
 <header><h1>🌴 Isla BB · Mundo propio</h1><span id="status" class="status">Desconectado</span></header>
 <main>
 <section class="card">
+ <div class="row"><span class="note">Tu estilo:</span><div class="style-picker" id="stylePicker"><button class="style-dot" data-color="#ffca55" style="background:#ffca55" aria-label="Amarillo" aria-pressed="true"></button><button class="style-dot" data-color="#70d6ff" style="background:#70d6ff" aria-label="Azul" aria-pressed="false"></button><button class="style-dot" data-color="#c7f464" style="background:#c7f464" aria-label="Verde" aria-pressed="false"></button><button class="style-dot" data-color="#ff91b8" style="background:#ff91b8" aria-label="Rosa" aria-pressed="false"></button><button class="style-dot" data-color="#c5a3ff" style="background:#c5a3ff" aria-label="Violeta" aria-pressed="false"></button></div></div>
  <div class="row"><input id="nickname" maxlength="18" value="Visitante" aria-label="Tu nombre" placeholder="Tu nombre"><input id="room" maxlength="32" value="plaza" aria-label="Sala"><button id="connect">Entrar a la sala</button><button id="goHome" type="button">🏡 Mi parcela</button><button id="goPlaza" type="button">🌴 Plaza</button><button data-room="playa" type="button">🏖️ Playa</button><button data-room="bosque" type="button">🌳 Bosque</button><button data-room="centro" type="button">🎪 Centro</button></div>
  <p class="note">Prototipo independiente. Muévete con flechas/WASD o controles táctiles, recoge monedas y visita tu futura parcela.</p><p><strong>🪙 Monedas: <span id="wallet">0</span></strong> <span class="note">· Acércate a una moneda para recogerla.</span></p><div class="row"><button id="buyNubi" type="button">Comprar Nubi · 5 monedas</button><span class="note">Personajes de prueba: Lumi (inicial) y Nubi.</span></div>
 </section>
@@ -84,6 +86,7 @@ function connect(){
   if(m.type==="player_joined"){setRemotePlayer(m.player);say(m.player.name+" entró.");updateCount()}
   if(m.type==="player_left"){roomPlayers.delete(m.playerId);say("Un jugador salió.");updateCount()}
   if(m.type==="player_moved")setRemotePlayer(m.player);
+  if(m.type==="player_style"){const p=roomPlayers.get(m.playerId);if(p)p.color=m.color;}
   if(m.type==="emote"){if(m.playerId===myId){localEmote=m.emote;localEmoteUntil=performance.now()+1800;}else{const p=roomPlayers.get(m.playerId);if(p){p.emote=m.emote;p.emoteUntil=performance.now()+1800;}}}
   if(m.type==="coin_taken"){coins.delete(m.coinId);if(m.playerId===myId){wallet=Number(m.wallet)||wallet;updateWallet();say("¡Moneda recogida! +1 🪙")}}
   if(m.type==="coin_spawn")coins.set(m.coin.id,m.coin);
@@ -103,6 +106,7 @@ function connect(){
  ws.onerror=()=>{status.textContent="Error de conexión"};
 }
 document.getElementById("connect").onclick=connect;
+document.querySelectorAll(".style-dot").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".style-dot").forEach(item=>item.setAttribute("aria-pressed","false"));button.setAttribute("aria-pressed","true");me.color=button.dataset.color;send({type:"set_style",color:button.dataset.color});}));
 document.getElementById("punch").onclick=()=>send({type:"punch"});
 document.getElementById("coconut").onclick=()=>send({type:"throw_coconut",dx:lastDir.x,dy:lastDir.y});
 document.querySelectorAll("[data-emote]").forEach(button=>button.addEventListener("click",()=>send({type:"emote",emote:button.dataset.emote})));
